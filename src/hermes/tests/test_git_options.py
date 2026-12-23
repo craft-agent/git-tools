@@ -19,7 +19,7 @@ class GitOptionFlagsTest(unittest.TestCase):
 
     def test_the_worktree_root_becomes_its_flag(self) -> None:
         self.assertEqual(self.flags(worktree_root=" ~/trees "), ["--worktree-root", "~/trees"])
-        self.assertEqual(self.flags(worktree_root=" "), [])
+        self.assertEqual(self.flags(worktree_root=" "), ["--worktree-root="])
 
     def test_an_option_becomes_its_flag_after_the_other_settings(self) -> None:
         self.assertEqual(
@@ -30,10 +30,15 @@ class GitOptionFlagsTest(unittest.TestCase):
     def test_the_option_is_stripped(self) -> None:
         self.assertEqual(self.flags(published_text_rules=" /etc/rules.json \n"), RULES_FLAGS)
 
-    def test_absent_and_blank_options_give_no_flag(self) -> None:
-        for config in ({}, {"published_text_rules": None}, {"published_text_rules": ""}, {"worktree_root": " \t"}):
+    def test_blank_options_are_said_and_absent_ones_give_no_flag(self) -> None:
+        for config, flags in (
+            ({}, []),
+            ({"published_text_rules": None, "worktree_root": None}, []),
+            ({"published_text_rules": ""}, ["--published-text-rules="]),
+            ({"worktree_root": " \t"}, ["--worktree-root="]),
+        ):
             with self.subTest(config=config):
-                self.assertEqual(self.flags(**config), [])
+                self.assertEqual(self.flags(**config), flags)
 
     def test_an_option_that_is_not_text_is_refused(self) -> None:
         for name in ("published_text_rules", "worktree_root"):
