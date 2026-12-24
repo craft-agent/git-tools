@@ -7,7 +7,10 @@ import { repositoryName } from "./layout"
 const worktreeSchema = z.object({
   directory: z.string().describe("The worktree's directory: its real path when it exists, else as git prints it."),
   branch: z.string().nullable().describe("The checked-out branch's name; null when HEAD is detached or bare."),
-  head: z.string().nullable().describe("The full sha of the commit checked out; null for a bare repository."),
+  head: z
+    .string()
+    .nullable()
+    .describe("The full sha of the commit checked out; null for a bare repository or a branch with no commits yet."),
   main: z.boolean().describe("Whether this is the main working tree."),
   current: z.boolean().describe("Whether this is the working tree the call was made from."),
   locked: z.boolean().describe("Whether the worktree is locked, so git will not prune or remove it."),

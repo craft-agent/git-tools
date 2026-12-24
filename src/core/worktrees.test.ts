@@ -54,6 +54,15 @@ describe("parseWorktreeList", () => {
     ])
   })
 
+  test.each([
+    ["SHA-1", 40],
+    ["SHA-256", 64],
+  ])("reads the all-zero %s id of an unborn HEAD as no commit", (_format, length) => {
+    expect(parseWorktreeList(`worktree /a\nHEAD ${"0".repeat(length)}\nbranch refs/heads/main\n`)).toEqual([
+      listed({ path: "/a", head: null, branch: "refs/heads/main", main: true }),
+    ])
+  })
+
   test("reads a lock with and without a reason", () => {
     const [, withReason, withoutReason] = parseWorktreeList(
       [
@@ -113,5 +122,14 @@ describe("listWorktrees", () => {
     expect(byPath.get(join(trees, "detached"))).toEqual(listed({ path: join(trees, "detached"), head, detached: true }))
     expect(byPath.get(join(trees, "locked"))!.locked).toBe("keep")
     expect(byPath.get(join(trees, "gone"))!.prunable).toEqual(expect.any(String))
+  })
+
+  test("lists the worktree of a repository without commits with no head", async () => {
+    const repo = await tempRepo({ remote: false, initialCommit: false })
+    repos.push(repo)
+
+    expect(await listWorktrees(repo.dir)).toEqual([
+      listed({ path: repo.dir, head: null, branch: "refs/heads/main", main: true }),
+    ])
   })
 })
