@@ -16,6 +16,7 @@ import { isToolError, ToolError } from "./errors"
 import { forcePushProtection, githubRepo, type ForcePushProtection } from "./gh"
 import { git, gitResult } from "./git"
 import { REMOTE_REFS_PREFIX } from "./refs"
+import { remoteNames } from "./remotes"
 import { forkDetails, layersAbove, readStack, stackBranches, topBranch, type ForkDetails, type Stack } from "./stack"
 import { currentBranch, defaultBranchRef, isAncestor } from "./tree"
 
@@ -76,14 +77,6 @@ export async function resolveCommit(root: string, rev: string, signal?: AbortSig
     throw new ToolError("not_found", `${rev} is not a commit in this clone; fetch it, or name another commit.`)
   }
   return resolved.stdout.trim()
-}
-
-async function remoteNames(root: string, signal?: AbortSignal): Promise<string[]> {
-  const out = await git(["remote"], { cwd: root, signal })
-  return out
-    .split("\n")
-    .map((name) => name.trim())
-    .filter(Boolean)
 }
 
 /** Splits `<remote>/<name>` against the known remotes: a remote name holds no slash, a branch name may. */

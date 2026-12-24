@@ -2,6 +2,7 @@ import { isToolError, ToolError } from "../errors"
 import { git, gitResult } from "../git"
 import type { CommitLine } from "../history"
 import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { remoteNames } from "../remotes"
 import { resolveCommit } from "../rewrite"
 import { forkDetails, layersAbove, readStack, topBranch, type Stack } from "../stack"
 import { currentBranch, operationInProgress } from "../tree"
@@ -88,15 +89,6 @@ async function ownCommits(root: string, below: string, signal?: AbortSignal) {
       const [sha = "", parents = "", subject = ""] = line.split("\0")
       return { sha, subject, parents: parents.split(" ").filter(Boolean).length }
     })
-}
-
-/** The remotes the clone knows. */
-async function remoteNames(root: string, signal?: AbortSignal): Promise<string[]> {
-  const out = await git(["remote"], { cwd: root, signal })
-  return out
-    .split("\n")
-    .map((name) => name.trim())
-    .filter(Boolean)
 }
 
 /** Whether the ref `ref` exists. */
