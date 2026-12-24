@@ -8,6 +8,11 @@ export const PUSH_TRANSLATIONS: Translations = {
     "About to push branches": "ブランチを push しようとしています",
     "About to push {branch} to {remote}": "{branch} を {remote} に push しようとしています",
     "About to push {count} branches to {remote}": "{count} 本のブランチを {remote} に push しようとしています",
+    "About to force push {branch} to {remote}": "{branch} を {remote} に force push しようとしています",
+    "About to force push {count} branches to {remote}":
+      "{count} 本のブランチを {remote} に force push しようとしています",
+    "About to push {count} branches to {remote}, {forced} of them by force":
+      "{count} 本のブランチを {remote} に push しようとしています（うち {forced} 本は force push）",
     Branches: "送るブランチ",
     "force: {force}": "force push: {force}",
     "new: {create}": "新規: {create}",

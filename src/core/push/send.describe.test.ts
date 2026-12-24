@@ -25,13 +25,13 @@ const commits = (count: number) => ({
   value: { text: count === 1 ? "{commits} commit" : "{commits} commits", values: { commits: count } },
 })
 
-/** `feat` with two commits pushed, then its last commit replaced, so pushing it again needs a force. */
-async function forcePushNeeded(repo: TempRepo): Promise<string> {
-  await layer(repo, "feat", 2)
-  await repo.git(["push", "-u", "origin", "feat"])
-  const remoteTip = await fullSha(repo, "origin/feat")
+/** `branch` with two commits pushed, then its last commit replaced, so pushing it again needs a force. */
+async function forcePushNeeded(repo: TempRepo, branch = "feat"): Promise<string> {
+  await layer(repo, branch, 2)
+  await repo.git(["push", "-u", "origin", branch])
+  const remoteTip = await fullSha(repo, `origin/${branch}`)
   await repo.git(["reset", "--hard", "HEAD~1"])
-  await repo.commit("feat: replacement", { "other.txt": "x\n" })
+  await repo.commit(`${branch}: replacement`, { [`${branch}-replacement.txt`]: "x\n" })
   return remoteTip
 }
 
@@ -53,7 +53,7 @@ describe("git_push_send description", () => {
     expect(description!.pins).toBeUndefined()
   })
 
-  test("a force push comes first, and accepted findings come last, once each", async () => {
+  test("a forced push says so in the headline, and accepted findings come last, once each", async () => {
     const repo = await fixture()
     const expectTip = await forcePushNeeded(repo)
     const request = {
@@ -63,8 +63,11 @@ describe("git_push_send description", () => {
 
     const description = await describeSend(repo, { ...request, accept_findings: ["b:1:r", "a:1:r", "b:1:r"] })
 
+    expect(description!.headline).toEqual({
+      text: "About to force push {branch} to {remote}",
+      values: { branch: "feat", remote: "origin" },
+    })
     expect(description!.facts).toEqual([
-      { label: "Push", value: { text: "needs a force push" } },
       { label: "Branches", value: { text: "force: {force}", values: { force: "feat" } } },
       commits(1),
       { label: "Accepted findings", value: "b:1:r, a:1:r" },
@@ -84,7 +87,11 @@ describe("git_push_send description", () => {
 
     const description = await describeSend(repo, request)
 
-    expect(description!.facts.map((fact) => fact.label)).toEqual(["Push", "Branches", "Commits"])
+    expect(description!.headline).toEqual({
+      text: "About to force push {branch} to {remote}",
+      values: { branch: "feat", remote: "origin" },
+    })
+    expect(description!.facts.map((fact) => fact.label)).toEqual(["Branches", "Commits"])
   })
 
   test("a line of layers names the count and groups the branches by kind", async () => {
@@ -127,9 +134,33 @@ describe("git_push_send description", () => {
 
     const description = await describeSend(repo, request)
 
+    expect(description!.headline).toEqual({
+      text: "About to push {count} branches to {remote}, {forced} of them by force",
+      values: { count: "2", remote: "origin", forced: "1" },
+    })
     expect(description!.facts.find((fact) => fact.label === "Branches")).toEqual({
       label: "Branches",
       value: { text: "force: {force}; new: {create}", values: { force: "feat", create: "next" } },
+    })
+  })
+
+  test("several branches that are all forced say so in the headline", async () => {
+    const repo = await fixture()
+    const featTip = await forcePushNeeded(repo)
+    const nextTip = await forcePushNeeded(repo, "next")
+    const request = {
+      remote: "origin",
+      branches: [
+        { branch: "feat", sha: await fullSha(repo, "feat"), expect: featTip },
+        { branch: "next", sha: await fullSha(repo, "next"), expect: nextTip },
+      ],
+    }
+
+    const description = await describeSend(repo, request)
+
+    expect(description!.headline).toEqual({
+      text: "About to force push {count} branches to {remote}",
+      values: { count: "2", remote: "origin" },
     })
   })
 

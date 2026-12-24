@@ -10,7 +10,7 @@ import { tempRepo, type TempRepo } from "../../testing/git-repo"
 import { layer } from "../../testing/rebase-fixtures"
 import { pushRead } from "./read"
 import { pushSend } from "./send"
-import { branchesFact, type KindedBranch } from "./send-describe"
+import { branchesFact, sendHeadline, type KindedBranch } from "./send-describe"
 import { KIND_WORDS, type SentKind } from "./send-plan"
 import { PUSH_TRANSLATIONS } from "./words"
 
@@ -66,6 +66,23 @@ function branchesFacts() {
   return subsets.map((subset) => branchesFact(subset.map((kind): KindedBranch => ({ branch: `${kind}-branch`, kind }))))
 }
 
+/** The headline of one and of two branches, over every combination of forced and not forced. */
+function sendHeadlines() {
+  const combinations: SentKind[][] = [
+    ["create"],
+    ["force"],
+    ["create", "create"],
+    ["force", "create"],
+    ["force", "force"],
+  ]
+  return combinations.map((kinds) =>
+    sendHeadline(
+      kinds.map((kind, position): KindedBranch => ({ branch: `branch-${position}`, kind })),
+      "origin",
+    ),
+  )
+}
+
 /** The tool's words in a description: its headline template, fact labels and value templates. */
 function wordsOf(description: CallDescription | undefined): string[] {
   if (description === undefined) throw new Error("The fixture call gave no description.")
@@ -81,6 +98,7 @@ async function pushWords(): Promise<string[]> {
   const toolWords = PUSH_TOOLS.flatMap((tool) => (tool.intent === undefined ? [tool.title] : [tool.title, tool.intent]))
   const descriptionWords = [
     ...(await sendDescriptions()).flatMap(wordsOf),
+    ...sendHeadlines().map(({ text }) => text),
     ...branchesFacts().flatMap(({ label, value }) => (typeof value === "string" ? [label] : [label, value.text])),
   ]
   return [...new Set([...toolWords, ...descriptionWords.filter((word) => !SHARED_WORDS.has(word))])]
