@@ -1,10 +1,10 @@
 import { isToolError, ToolError } from "../errors"
 import { git, gitResult } from "../git"
+import type { CommitLine } from "../history"
 import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
 import { resolveCommit } from "../rewrite"
 import { forkDetails, layersAbove, readStack, topBranch, type Stack } from "../stack"
 import { currentBranch, operationInProgress } from "../tree"
-import type { RangeCommit } from "./start-plan"
 
 /** The arguments of `git_rebase_split`. */
 export type SplitArgs = { at?: string[]; names?: string[]; add?: string }
@@ -23,7 +23,7 @@ export type SplitPlan = {
   /** The new empty layer to start on top, when given. */
   add: string | undefined
   /** The current layer's own commits, oldest first. */
-  commits: RangeCommit[]
+  commits: CommitLine[]
 }
 
 function invalid(message: string): ToolError {
@@ -140,7 +140,7 @@ async function resolveCuts(
   root: string,
   at: string[],
   names: string[],
-  commits: RangeCommit[],
+  commits: CommitLine[],
   head: string,
   signal?: AbortSignal,
 ): Promise<SplitCut[]> {

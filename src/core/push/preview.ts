@@ -1,6 +1,7 @@
+import type { CommitLine } from "../history"
 import { shortSha } from "../rewrite"
 import type { ToolContext } from "../tool"
-import { compareBranch, type BranchState, type CommitLine } from "./branch-state"
+import { compareBranch, type BranchState } from "./branch-state"
 import { matchPublishedText, scanPushedCommits } from "./checks"
 import { loadPublishedTextRules } from "./published-text"
 import { readRemote } from "./remote-read"

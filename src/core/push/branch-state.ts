@@ -1,10 +1,8 @@
 import { git, gitResult } from "../git"
+import { commitLines, type CommitLine } from "../history"
 import { isAncestor } from "../tree"
 import type { PushKind } from "./schema"
 import type { SelectedBranch } from "./select"
-
-/** A commit with its subject. */
-export type CommitLine = { sha: string; subject: string }
 
 /** How one branch stands to its remote branch. */
 export type BranchState = {
@@ -20,18 +18,6 @@ export type BranchState = {
   commits: CommitLine[]
   /** For a force push over a known remote commit: the remote commits whose change is not on the local branch, oldest first. Null otherwise. */
   drops: CommitLine[] | null
-}
-
-/** The commits `git log --reverse --topo-order <args>` selects, with their subjects. */
-async function commitLines(root: string, args: string[], signal?: AbortSignal): Promise<CommitLine[]> {
-  const out = await git(["log", "--reverse", "--topo-order", "--format=%H%x00%s", ...args], { cwd: root, signal })
-  return out
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => {
-      const [sha = "", subject = ""] = line.split("\0")
-      return { sha, subject }
-    })
 }
 
 /** Whether this repository has the commit `sha`. */
