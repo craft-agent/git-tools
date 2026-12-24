@@ -2,6 +2,7 @@ import { z } from "zod"
 import { ToolError, type ErrorCode } from "./errors"
 import { exec, type ExecResult } from "./exec"
 import { passedEnv } from "./git"
+import { LOCAL_BRANCH_PREFIX } from "./refs"
 
 /** The time limit of the force-push protection read; an approval prompt's describe has 10 s and runs the rewrite rule. */
 export const PROTECTION_READ_TIMEOUT_MS = 8_000
@@ -208,7 +209,7 @@ export async function forcePushProtection(
 ): Promise<ForcePushProtection> {
   const data = await ghGraphql<unknown>(
     PROTECTION_QUERY,
-    { owner: repo.owner, name: repo.name, ref: `refs/heads/${branch}` },
+    { owner: repo.owner, name: repo.name, ref: `${LOCAL_BRANCH_PREFIX}${branch}` },
     { ...options, timeoutMs: PROTECTION_READ_TIMEOUT_MS },
   )
   const reply = protectionReplySchema.safeParse(data)

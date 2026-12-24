@@ -1,9 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
+import { LOCAL_BRANCH_PREFIX } from "../refs"
 import { gitPath } from "../tree"
-
-/** Where git keeps the local branches. */
-export const HEADS_PREFIX = "refs/heads/"
 
 /** The directories git keeps a rebase's state in: the merge backend, then the apply backend. */
 const STATE_DIRS = ["rebase-merge", "rebase-apply"]
@@ -38,7 +36,7 @@ function parseUpdateRefs(text: string): LayerTip[] {
   const tips: LayerTip[] = []
   for (let i = 0; i + UPDATE_REFS_LINES <= lines.length; i += UPDATE_REFS_LINES) {
     const [ref = "", sha = ""] = lines.slice(i, i + UPDATE_REFS_LINES)
-    if (ref.startsWith(HEADS_PREFIX)) tips.push({ branch: ref.slice(HEADS_PREFIX.length), sha })
+    if (ref.startsWith(LOCAL_BRANCH_PREFIX)) tips.push({ branch: ref.slice(LOCAL_BRANCH_PREFIX.length), sha })
   }
   return tips
 }
@@ -53,9 +51,9 @@ export async function readRebaseState(root: string, signal?: AbortSignal): Promi
     const dir = await gitPath(root, name, signal)
     const head = await readStateFile(dir, "head-name")
     const origHead = await readStateFile(dir, "orig-head")
-    if (!head?.startsWith(HEADS_PREFIX) || !origHead) continue
+    if (!head?.startsWith(LOCAL_BRANCH_PREFIX) || !origHead) continue
 
-    const top = head.slice(HEADS_PREFIX.length)
+    const top = head.slice(LOCAL_BRANCH_PREFIX.length)
     const updated = parseUpdateRefs((await readStateFile(dir, "update-refs")) ?? "")
     return {
       top,

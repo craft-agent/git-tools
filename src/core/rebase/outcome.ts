@@ -2,10 +2,11 @@ import { AUTOSQUASH_PATTERN } from "../commit/message-rules"
 import { readConflictMap } from "../conflicts"
 import type { ExecResult } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
-import { ownRemoteRefs, REMOTE_REFS_PREFIX, shortSha } from "../rewrite"
+import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { ownRemoteRefs, shortSha } from "../rewrite"
 import { currentBranch, isAncestor, operationInProgress } from "../tree"
 import { OUTPUT_TAIL_LINES, type RebaseOutcome, type StoppedCommit } from "./outcome-schema"
-import { HEADS_PREFIX, type LayerTip } from "./rebase-state"
+import type { LayerTip } from "./rebase-state"
 
 /** How long a rebase step may run, the hooks of every replayed commit included. */
 export const REBASE_TIMEOUT_MS = 600_000
@@ -85,7 +86,7 @@ function nextStep(reason: NonNullable<RebaseOutcome["paused"]>["reason"], unreso
 async function layersNow(root: string, before: LayerTip[], signal?: AbortSignal): Promise<RebaseOutcome["layers"]> {
   const layers: RebaseOutcome["layers"] = []
   for (const { branch, sha } of before) {
-    const now = await gitResult(["rev-parse", "--verify", "--quiet", `${HEADS_PREFIX}${branch}^{commit}`], {
+    const now = await gitResult(["rev-parse", "--verify", "--quiet", `${LOCAL_BRANCH_PREFIX}${branch}^{commit}`], {
       cwd: root,
       signal,
     })
@@ -99,7 +100,7 @@ async function forcePushRefs(root: string, branches: string[], signal?: AbortSig
   const refs = new Set<string>()
   for (const branch of branches) {
     for (const own of await ownRemoteRefs(root, branch, signal)) {
-      if (!(await isAncestor(root, `${REMOTE_REFS_PREFIX}${own.ref}`, `${HEADS_PREFIX}${branch}`, signal))) {
+      if (!(await isAncestor(root, `${REMOTE_REFS_PREFIX}${own.ref}`, `${LOCAL_BRANCH_PREFIX}${branch}`, signal))) {
         refs.add(own.ref)
       }
     }
@@ -109,7 +110,7 @@ async function forcePushRefs(root: string, branches: string[], signal?: AbortSig
 
 /** How many of the commits `onto..top` have an autosquash subject. */
 async function fixupsIn(root: string, onto: string, top: string, signal?: AbortSignal): Promise<number> {
-  const out = await git(["log", "--format=%s", `${onto}..${HEADS_PREFIX}${top}`], { cwd: root, signal })
+  const out = await git(["log", "--format=%s", `${onto}..${LOCAL_BRANCH_PREFIX}${top}`], { cwd: root, signal })
   return out.split("\n").filter((subject) => AUTOSQUASH_PATTERN.test(subject)).length
 }
 

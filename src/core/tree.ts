@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 import { ToolError } from "./errors"
 import { git, gitResult, repositoryRoot } from "./git"
 import { isWithin } from "./paths"
+import { REMOTE_REFS_PREFIX } from "./refs"
 import type { ToolContext } from "./tool"
 
 /**
@@ -72,7 +73,7 @@ export async function gitPath(root: string, name: string, signal?: AbortSignal):
  * Checks `refs/remotes/origin/HEAD` first, then falls back to `origin/main` or `origin/master`.
  */
 export async function defaultBranchRef(root: string, signal?: AbortSignal): Promise<string | null> {
-  const head = await gitResult(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], {
+  const head = await gitResult(["symbolic-ref", "--quiet", "--short", `${REMOTE_REFS_PREFIX}origin/HEAD`], {
     cwd: root,
     signal,
   })

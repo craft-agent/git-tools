@@ -1,5 +1,5 @@
 import { git, gitResult } from "../git"
-import { REMOTE_REFS_PREFIX } from "../rewrite"
+import { REMOTE_REFS_PREFIX } from "../refs"
 import { isAncestor } from "../tree"
 import type { BranchState } from "./branch-state"
 import type { SelectedBranch } from "./select"

@@ -2,7 +2,7 @@ import { isExecutableFile, lastLines } from "../commit/commit-run"
 import { isToolError, ToolError } from "../errors"
 import type { ExecResult } from "../exec"
 import { gitResult } from "../git"
-import { HEADS_REF } from "../stack"
+import { LOCAL_BRANCH_PREFIX } from "../refs"
 import { gitPath } from "../tree"
 import { readRemote } from "./remote-read"
 import type { PreviewBranch } from "./schema"
@@ -52,7 +52,7 @@ async function pushFailure(root: string, result: ExecResult): Promise<ToolError>
   const rejected = statuses.filter((status) => status.flag === REJECTED_FLAG)
   const moved = rejected.filter((status) => MOVED_REASONS.some((reason) => status.summary.includes(`(${reason})`)))
   if (moved.length > 0) {
-    const refs = moved.map((status) => status.to.slice(HEADS_REF.length + 1)).join(", ")
+    const refs = moved.map((status) => status.to.slice(LOCAL_BRANCH_PREFIX.length)).join(", ")
     return new ToolError("stale", `The remote moved under the push (${refs}); nothing was pushed. Preview again.`, {
       details: { rejected: rejected.map(({ to, summary }) => ({ ref: to, summary })) },
     })
@@ -81,9 +81,9 @@ export async function runPush(root: string, request: SendRequest, signal?: Abort
     "--porcelain",
     "--no-follow-tags",
     "--recurse-submodules=no",
-    ...branches.map(({ branch, expect }) => `--force-with-lease=${HEADS_REF}/${branch}:${expect ?? ""}`),
+    ...branches.map(({ branch, expect }) => `--force-with-lease=${LOCAL_BRANCH_PREFIX}${branch}:${expect ?? ""}`),
     remote,
-    ...branches.map(({ branch, sha }) => `${sha}:${HEADS_REF}/${branch}`),
+    ...branches.map(({ branch, sha }) => `${sha}:${LOCAL_BRANCH_PREFIX}${branch}`),
   ]
   const result = await gitResult(args, { cwd: root, signal, timeoutMs: PUSH_TIMEOUT_MS })
   if (result.code !== 0) throw await pushFailure(root, result)

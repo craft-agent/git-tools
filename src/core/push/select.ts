@@ -1,6 +1,7 @@
 import { ToolError } from "../errors"
 import { gitResult } from "../git"
-import { HEADS_REF, readStack } from "../stack"
+import { LOCAL_BRANCH_PREFIX } from "../refs"
+import { readStack } from "../stack"
 import { currentBranch, defaultBranchRef } from "../tree"
 
 /** The remote a branch is pushed to when git config names none. */
@@ -38,7 +39,7 @@ export async function branchTip(root: string, name: string, signal?: AbortSignal
     throw new ToolError("invalid_argument", `"${name}" is not a branch name; name a local branch, not an option.`)
   }
   const found = await gitResult(
-    ["rev-parse", "--verify", "--quiet", "--end-of-options", `${HEADS_REF}/${name}^{commit}`],
+    ["rev-parse", "--verify", "--quiet", "--end-of-options", `${LOCAL_BRANCH_PREFIX}${name}^{commit}`],
     {
       cwd: root,
       signal,

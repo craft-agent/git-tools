@@ -1,6 +1,7 @@
 import { isToolError, ToolError } from "../errors"
 import { git, gitResult } from "../git"
-import { REMOTE_REFS_PREFIX, resolveCommit } from "../rewrite"
+import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { resolveCommit } from "../rewrite"
 import { forkDetails, layersAbove, readStack, topBranch, type Stack } from "../stack"
 import { currentBranch, operationInProgress } from "../tree"
 import type { RangeCommit } from "./start-plan"
@@ -110,7 +111,8 @@ async function requireNewBranch(root: string, name: string, remotes: string[], s
   if (name.startsWith("-")) throw invalid(`${name} is an option, not a branch name.`)
   const checked = await gitResult(["check-ref-format", "--branch", name], { cwd: root, signal })
   if (checked.code !== 0 || checked.stdout.trim() !== name) throw invalid(`${name} is not a valid branch name.`)
-  if (await refExists(root, `refs/heads/${name}`, signal)) throw invalid(`The branch ${name} already exists.`)
+  if (await refExists(root, `${LOCAL_BRANCH_PREFIX}${name}`, signal))
+    throw invalid(`The branch ${name} already exists.`)
   for (const remote of remotes) {
     if (await refExists(root, `${REMOTE_REFS_PREFIX}${remote}/${name}`, signal)) {
       throw invalid(`A branch ${name} exists on ${remote}; name a branch that is new there too.`)

@@ -4,17 +4,11 @@ import { ToolError } from "../errors"
 import { AUTOSQUASH_PATTERN } from "../commit/message-rules"
 import { git } from "../git"
 import { realpathOrSelf } from "../paths"
-import {
-  checkRewrite,
-  ownRemoteRefs,
-  REMOTE_REFS_PREFIX,
-  rewriteCheckSchema,
-  shortSha,
-  type RewriteCheck,
-} from "../rewrite"
+import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { checkRewrite, ownRemoteRefs, rewriteCheckSchema, shortSha, type RewriteCheck } from "../rewrite"
 import { readStack, topBranch, type Stack, type StackLayer } from "../stack"
 import { currentBranch, defaultBranchRef, isAncestor } from "../tree"
-import { LOCAL_BRANCH_PREFIX, listWorktrees } from "../worktrees"
+import { listWorktrees } from "../worktrees"
 
 /** How many commits of a layer the read lists. */
 const MAX_LAYER_COMMITS = 30

@@ -15,6 +15,7 @@ import { z } from "zod"
 import { isToolError, ToolError } from "./errors"
 import { forcePushProtection, githubRepo, type ForcePushProtection } from "./gh"
 import { git, gitResult } from "./git"
+import { REMOTE_REFS_PREFIX } from "./refs"
 import { forkDetails, layersAbove, readStack, stackBranches, topBranch, type ForkDetails, type Stack } from "./stack"
 import { currentBranch, defaultBranchRef, isAncestor } from "./tree"
 
@@ -25,9 +26,6 @@ const SHORT_SHA_LENGTH = 12
 
 /** How many other branches a `shared` refusal names. */
 const MAX_NAMED_BRANCHES = 5
-
-/** Where git keeps the remote-tracking branches. */
-export const REMOTE_REFS_PREFIX = "refs/remotes/"
 
 const REWRITE_RULES = ["detached", "default_branch", "merged", "shared", "protected", "layers_above"] as const
 
