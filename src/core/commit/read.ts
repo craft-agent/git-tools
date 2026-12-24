@@ -1,12 +1,12 @@
 import { z } from "zod"
 import { ToolError } from "../errors"
+import { SCAN_TARGETS, scanSecrets, secretsSchema } from "../secrets"
 import { defineTool, type ToolContext } from "../tool"
 import { workingTree } from "../tree"
 import { amendCheckSchema, readAmendCheck } from "./amend-check"
 import { hunksSchema, readHunks } from "./hunks"
 import { checkMessage, lintSchema } from "./lint"
 import { DEFAULT_BODY_WRAP, DEFAULT_SUBJECT_MAX, MAX_WIDTH, MIN_WIDTH } from "./message-rules"
-import { SCAN_TARGETS, scanSecrets, secretsSchema } from "./secrets"
 
 const METHODS = ["lint", "secrets", "hunks", "amend"] as const
 type Method = (typeof METHODS)[number]

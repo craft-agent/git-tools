@@ -3,7 +3,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path"
 import { z } from "zod"
 import { ToolError } from "../errors"
 import { git } from "../git"
-import { DESTINATION_PREFIX, PLAIN_DIFF_OPTIONS, SOURCE_PREFIX } from "./secret-diff"
+import { DESTINATION_PREFIX, PLAIN_DIFF_OPTIONS, SOURCE_PREFIX } from "../secret-diff"
 
 /** How many hunks one listing returns; the rest are counted and `truncated` is set. */
 const MAX_LISTED_HUNKS = 200

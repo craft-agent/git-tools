@@ -1,7 +1,7 @@
 import { z } from "zod"
-import { ToolError, isAbortError } from "../errors"
-import { exec, isSpawnNotFound } from "../exec"
-import { DEFAULT_GIT_TIMEOUT_MS, git, gitEnv } from "../git"
+import { ToolError, isAbortError } from "./errors"
+import { exec, isSpawnNotFound } from "./exec"
+import { DEFAULT_GIT_TIMEOUT_MS, git, gitEnv } from "./git"
 import { SCAN_DIFF_OPTIONS, dedupe, type Finding, findingSchema, makeFinding, scanDiff } from "./secret-diff"
 
 /** How many characters of a secret gitleaks reports are kept. */

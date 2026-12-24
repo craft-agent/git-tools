@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
-import { tempRepo, type TempRepo } from "../../testing/git-repo"
-import { ToolError } from "../errors"
-import { PREFIXED, randomish } from "../../testing/secret-fixtures"
+import { tempRepo, type TempRepo } from "../testing/git-repo"
+import { ToolError } from "./errors"
+import { PREFIXED, randomish } from "../testing/secret-fixtures"
 import { scanSecrets } from "./secrets"
 
 const SECRET_LINE = `const v = "${PREFIXED["github-pat"]}"\n`

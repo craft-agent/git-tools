@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { secretsSchema } from "../commit/secrets"
+import { secretsSchema } from "../secrets"
 import { publishedTextFindingSchema } from "./published-text"
 
 /** How many commits a branch's `commits` and `drops` list. */

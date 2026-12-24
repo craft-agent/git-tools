@@ -4,12 +4,12 @@ import { ToolError } from "../errors"
 import { outputTail } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
 import type { RewriteCheck } from "../rewrite"
+import { SCAN_DIFF_OPTIONS, type Finding, findingSchema, scanDiff } from "../secret-diff"
+import { scanSecrets } from "../secrets"
 import { gitPath } from "../tree"
 import { landedFileSchema, landedFiles, remainingChanges, remainingSchema, splitNames } from "./commit-landed"
 import { checkMessage, lintSchema } from "./lint"
 import { DEFAULT_BODY_WRAP, DEFAULT_SUBJECT_MAX, MAX_WIDTH, MIN_WIDTH } from "./message-rules"
-import { SCAN_DIFF_OPTIONS, type Finding, findingSchema, scanDiff } from "./secret-diff"
-import { scanSecrets } from "./secrets"
 
 /** A commit runs the repository's hooks, which can be slow. */
 const COMMIT_TIMEOUT_MS = 600_000

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto"
 import { git, gitResult } from "../git"
+import { scanSecrets } from "../secrets"
 import type { CallFact } from "../tool"
 import { parseNumstat } from "./commit-landed"
-import { scanSecrets } from "./secrets"
 
 /** The files the index changes against HEAD and the lines they add and remove; a binary file counts as a file with no lines. */
 export async function stagedChanges(
