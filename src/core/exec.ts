@@ -140,3 +140,11 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
     })
   })
 }
+
+/** How many lines of a program's output a result or an error keeps. */
+export const OUTPUT_TAIL_LINES = 40
+
+/** The last `lines` lines of what a program printed, stdout then stderr, without surrounding blanks. */
+export function outputTail(result: Pick<ExecResult, "stdout" | "stderr">, lines = OUTPUT_TAIL_LINES): string {
+  return `${result.stdout}\n${result.stderr}`.trim().split("\n").slice(-lines).join("\n")
+}

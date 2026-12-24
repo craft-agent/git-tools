@@ -1,6 +1,6 @@
-import { isExecutableFile, lastLines } from "../commit/commit-run"
+import { isExecutableFile } from "../commit/commit-run"
 import { isToolError, ToolError } from "../errors"
-import type { ExecResult } from "../exec"
+import { outputTail, type ExecResult } from "../exec"
 import { gitResult } from "../git"
 import { LOCAL_BRANCH_PREFIX } from "../refs"
 import { gitPath } from "../tree"
@@ -32,10 +32,6 @@ function parseRefStatuses(stdout: string): RefStatus[] {
   })
 }
 
-function outputOf(result: Pick<ExecResult, "stdout" | "stderr">): string {
-  return lastLines(`${result.stdout}\n${result.stderr}`)
-}
-
 /** Whether a pre-push hook would run here, wherever `core.hooksPath` puts the hooks. */
 async function hasPrePushHook(root: string): Promise<boolean> {
   return isExecutableFile(await gitPath(root, `hooks/${PRE_PUSH_HOOK}`))
@@ -57,7 +53,7 @@ async function pushFailure(root: string, result: ExecResult): Promise<ToolError>
       details: { rejected: rejected.map(({ to, summary }) => ({ ref: to, summary })) },
     })
   }
-  const output = outputOf(result)
+  const output = outputTail(result)
   if (statuses.length === 0 && result.code === 1 && (await hasPrePushHook(root))) {
     return new ToolError(
       "check_failed",
@@ -87,7 +83,7 @@ export async function runPush(root: string, request: SendRequest, signal?: Abort
   ]
   const result = await gitResult(args, { cwd: root, signal, timeoutMs: PUSH_TIMEOUT_MS })
   if (result.code !== 0) throw await pushFailure(root, result)
-  return outputOf(result)
+  return outputTail(result)
 }
 
 /** Sets the upstream of a branch just created on the remote when it has none; a failure is a warning, since the push happened. */

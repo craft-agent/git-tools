@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { OUTPUT_TAIL_LINES } from "../exec"
 import { confirmWrite, defineTool, type CallDescription, type ToolContext } from "../tool"
 import { workingTree } from "../tree"
 import { previewPush } from "./preview"
@@ -42,7 +43,7 @@ const output = z.object({
     .describe("The branches, in the order given."),
   accepted: z.array(z.string()).describe("The fingerprints of the findings that were let through."),
   warnings: z.array(z.string()).describe("What does not stop a push but is worth knowing."),
-  output: z.string().describe("The last 40 lines of what git printed."),
+  output: z.string().describe(`The last ${OUTPUT_TAIL_LINES} lines of what git printed.`),
 })
 
 function requestOf({ remote, branches }: Args): SendRequest {

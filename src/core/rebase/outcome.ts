@@ -1,11 +1,11 @@
 import { AUTOSQUASH_PATTERN } from "../commit/message-rules"
 import { readConflictMap } from "../conflicts"
-import type { ExecResult } from "../exec"
+import { outputTail, type ExecResult } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
 import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
 import { ownRemoteRefs, shortSha } from "../rewrite"
 import { currentBranch, isAncestor, operationInProgress } from "../tree"
-import { OUTPUT_TAIL_LINES, type RebaseOutcome, type StoppedCommit } from "./outcome-schema"
+import type { RebaseOutcome, StoppedCommit } from "./outcome-schema"
 import type { LayerTip } from "./rebase-state"
 
 /** How long a rebase step may run, the hooks of every replayed commit included. */
@@ -38,11 +38,6 @@ export type OutcomeInput = {
   aborting?: boolean
   /** The conflicted files that still hold conflict markers, when nothing was run because of them. */
   unresolved?: string[]
-}
-
-/** The last `OUTPUT_TAIL_LINES` lines of what git printed. */
-function tail(run: GitRun): string {
-  return `${run.stdout}\n${run.stderr}`.trim().split("\n").slice(-OUTPUT_TAIL_LINES).join("\n")
 }
 
 /** The paths git lists as unmerged, relative to the working tree root. */
@@ -130,7 +125,7 @@ export async function rebaseOutcome(root: string, input: OutcomeInput, signal?: 
   }
 
   if ((await operationInProgress(root, signal)) === "rebase") {
-    const output = tail(run)
+    const output = outputTail(run)
     const files = await unmergedPaths(root, signal)
     const reason = files.length > 0 ? "conflicts" : saysEmpty(output) ? "empty" : "stopped"
     return {

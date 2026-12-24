@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises"
 import { z } from "zod"
 import { ToolError } from "../errors"
+import { outputTail } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
 import type { RewriteCheck } from "../rewrite"
 import { gitPath } from "../tree"
@@ -12,7 +13,6 @@ import { scanSecrets } from "./secrets"
 
 /** A commit runs the repository's hooks, which can be slow. */
 const COMMIT_TIMEOUT_MS = 600_000
-const HOOK_OUTPUT_LINES = 40
 const COMMIT_HOOKS = ["pre-commit", "prepare-commit-msg", "commit-msg"] as const
 const EXECUTABLE_BITS = 0o111
 
@@ -138,11 +138,6 @@ async function activeHooks(root: string, signal: AbortSignal | undefined): Promi
   return active
 }
 
-/** The last `HOOK_OUTPUT_LINES` lines of a run's output. */
-export function lastLines(text: string): string {
-  return text.trim().split("\n").slice(-HOOK_OUTPUT_LINES).join("\n")
-}
-
 /** Reads what the new commit holds and what is left; the commit exists, so these reads carry no signal. */
 async function describeLanded(root: string, stagedTree: string, message: string) {
   const options = { cwd: root }
@@ -213,7 +208,7 @@ export async function runCommit(
           check: "hook",
           hooks,
           exit_code: result.code,
-          output: lastLines(`${result.stdout}\n${result.stderr}`),
+          output: outputTail(result),
           left_modified: leftModified,
         },
       },
