@@ -1,7 +1,6 @@
-import { AUTOSQUASH_PATTERN } from "../commit/message-rules"
 import { ToolError } from "../errors"
 import { git, gitResult, requireGitVersion } from "../git"
-import { commitLines, type CommitLine } from "../history"
+import { AUTOSQUASH_PATTERN, commitLines, type CommitLine } from "../history"
 import { checkRewrite, currentBranch, isAncestor, resolveCommit, type RewriteCheck } from "../rewrite"
 import { readStack, stackBranches, topBranch, type Stack } from "../stack"
 import { defaultBranchRef, operationInProgress } from "../tree"

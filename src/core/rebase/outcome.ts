@@ -1,7 +1,7 @@
-import { AUTOSQUASH_PATTERN } from "../commit/message-rules"
 import { readConflictMap } from "../conflicts"
 import { outputTail, type ExecResult } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
+import { AUTOSQUASH_PATTERN } from "../history"
 import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
 import { ownRemoteRefs, shortSha } from "../rewrite"
 import { currentBranch, isAncestor, operationInProgress } from "../tree"
