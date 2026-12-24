@@ -20,13 +20,13 @@ const KINDS = Object.keys(KIND_WORDS) as SentKind[]
 
 /**
  * The `Branches` fact: the branches grouped by the kind of push they make,
- * each group as `<branches> (<kind>)` and the groups joined with `; `. Each
+ * each group as `<kind>: <branches>` and the groups joined with `; `. Each
  * template holds the kind words, so the entry point can translate them; the
  * branch names are its values.
  */
 export function branchesFact(entries: KindedBranch[]): CallFact {
   const present = KINDS.filter((kind) => entries.some((entry) => entry.kind === kind))
-  const text = present.map((kind) => `{${kind}} (${KIND_WORDS[kind]})`).join(KIND_SEPARATOR)
+  const text = present.map((kind) => `${KIND_WORDS[kind]}: {${kind}}`).join(KIND_SEPARATOR)
   const values = Object.fromEntries(
     present.map((kind) => [
       kind,

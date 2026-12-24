@@ -47,7 +47,7 @@ describe("git_push_send description", () => {
       values: { branch: "feat", remote: "origin" },
     })
     expect(description!.facts).toEqual([
-      { label: "Branches", value: { text: "{create} (new)", values: { create: "feat" } } },
+      { label: "Branches", value: { text: "new: {create}", values: { create: "feat" } } },
       commits(2),
     ])
     expect(description!.pins).toBeUndefined()
@@ -65,7 +65,7 @@ describe("git_push_send description", () => {
 
     expect(description!.facts).toEqual([
       { label: "Push", value: { text: "needs a force push" } },
-      { label: "Branches", value: { text: "{force} (force)", values: { force: "feat" } } },
+      { label: "Branches", value: { text: "force: {force}", values: { force: "feat" } } },
       commits(1),
       { label: "Accepted findings", value: "b:1:r, a:1:r" },
     ])
@@ -105,12 +105,32 @@ describe("git_push_send description", () => {
       {
         label: "Branches",
         value: {
-          text: "{create} (new); {fast_forward} (fast forward)",
+          text: "new: {create}; fast forward: {fast_forward}",
           values: { create: "l2, l3", fast_forward: "l1" },
         },
       },
       commits(3),
     ])
+  })
+
+  test("the forced branches come first, even when a new branch is listed before them", async () => {
+    const repo = await fixture()
+    const expectTip = await forcePushNeeded(repo)
+    await layer(repo, "next")
+    const request = {
+      remote: "origin",
+      branches: [
+        { branch: "next", sha: await fullSha(repo, "next"), expect: null },
+        { branch: "feat", sha: await fullSha(repo, "feat"), expect: expectTip },
+      ],
+    }
+
+    const description = await describeSend(repo, request)
+
+    expect(description!.facts.find((fact) => fact.label === "Branches")).toEqual({
+      label: "Branches",
+      value: { text: "force: {force}; new: {create}", values: { force: "feat", create: "next" } },
+    })
   })
 
   test("gives no description when a local check fails", async () => {
