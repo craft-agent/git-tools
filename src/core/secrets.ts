@@ -173,3 +173,13 @@ export async function scanCommits(
   const { gitleaks, findings } = await runGitleaks(root, { target: "range", range: revisions.join(" ") }, signal)
   return { gitleaks, findings: dedupe([...builtin, ...findings]) }
 }
+
+/** Splits findings into those whose fingerprint was accepted (deduped, in order) and the rest. */
+export function sortFindings<T extends Pick<Finding, "fingerprint">>(
+  findings: T[],
+  acceptFingerprints: string[] | undefined,
+) {
+  const allowed = new Set(acceptFingerprints)
+  const accepted = [...new Set(findings.filter((f) => allowed.has(f.fingerprint)).map((f) => f.fingerprint))]
+  return { rejected: findings.filter((f) => !allowed.has(f.fingerprint)), accepted }
+}

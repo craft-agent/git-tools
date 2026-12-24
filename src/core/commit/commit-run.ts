@@ -4,8 +4,8 @@ import { ToolError } from "../errors"
 import { outputTail } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
 import type { RewriteCheck } from "../rewrite"
-import { SCAN_DIFF_OPTIONS, type Finding, findingSchema, scanDiff } from "../secret-diff"
-import { scanSecrets } from "../secrets"
+import { SCAN_DIFF_OPTIONS, findingSchema, scanDiff } from "../secret-diff"
+import { scanSecrets, sortFindings } from "../secrets"
 import { gitPath } from "../tree"
 import { landedFileSchema, landedFiles, remainingChanges, remainingSchema, splitNames } from "./commit-landed"
 import { checkMessage, lintSchema } from "./lint"
@@ -103,16 +103,6 @@ export async function normalizeMessage(
   })
   if (normalized.trim() === "") throw new ToolError("invalid_argument", "The message is empty.")
   return normalized
-}
-
-/** Splits findings into those whose fingerprint was accepted (deduped, in order) and the rest. */
-export function sortFindings<T extends Pick<Finding, "fingerprint">>(
-  findings: T[],
-  acceptFingerprints: string[] | undefined,
-) {
-  const allowed = new Set(acceptFingerprints)
-  const accepted = [...new Set(findings.filter((f) => allowed.has(f.fingerprint)).map((f) => f.fingerprint))]
-  return { rejected: findings.filter((f) => !allowed.has(f.fingerprint)), accepted }
 }
 
 async function modifiedFiles(root: string, signal: AbortSignal | undefined): Promise<string[]> {
