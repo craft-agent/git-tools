@@ -724,9 +724,9 @@ changes a rule above, it says so. The discussion behind them is on
 
   | Fact                | Value                                     | Shown by                                                  |
   | ------------------- | ----------------------------------------- | --------------------------------------------------------- |
-  | `Push`              | `needs a force push`, only when it does   | amending, rebasing, pushing                               |
+  | `Push`              | `needs a force push`, only when it does   | amending, rebasing                                        |
   | `Accepted findings` | the fingerprints of the findings let pass | committing, amending, pushing                             |
-  | `Branches`          | each branch and its kind of push          | pushing                                                   |
+  | `Branches`          | each kind of push and its branches        | pushing                                                   |
   | `Change`            | `message only`, `staged changes`, …       | amending                                                  |
   | `Branch`            | the branch's name                         | committing, amending, adding a worktree                   |
   | `Files`             | `{files} files`                           | staging hunks, committing, amending, resuming a rebase    |
@@ -747,6 +747,17 @@ changes a rule above, it says so. The discussion behind them is on
   A fact the person's answer turns on comes first: amending a commit the
   branch has pushed says so before anything else, since the next push must
   then force.
+
+- **A push that forces says so in its headline**, with how many of its
+  branches are forced when not all are. Some places show only the first line
+  or the first characters of a prompt, and a fact comes after the targets, so
+  a forced push would read there like any other. The headline then stands for
+  the `Push` fact, which pushing does not show.
+- **The `Branches` fact names each kind before its branches, the forced ones
+  first** (`force: a, b; new: c`). A value is cut from its end, and a headline
+  too long for the prompt gives way to the intent, which says nothing of a
+  force; the start of this fact then still does, unless the targets leave no
+  room for a fact.
 
 ### Results and errors of git operations
 
