@@ -1,9 +1,9 @@
 import { readFile, stat } from "node:fs/promises"
 import { join } from "node:path"
 import { z } from "zod"
+import { COMMITLINT_CONFIG_FILES } from "../commitlint"
 import { exec, outputTail } from "../exec"
 import { DEFAULT_GIT_TIMEOUT_MS, git, gitEnv, gitResult } from "../git"
-import { COMMITLINT_CONFIG_FILES } from "../repo/conventions"
 import { gitPath } from "../tree"
 import {
   CONVENTIONAL_PATTERN,
