@@ -118,7 +118,10 @@ export const statusSchema = z.object({
       z.object({
         path: z.string().describe("The path of the worktree."),
         branch: z.string().nullable().describe("The checked-out branch name, or null when detached."),
-        head: z.string().nullable().describe("The HEAD commit sha of the worktree."),
+        head: z
+          .string()
+          .nullable()
+          .describe("The HEAD commit sha of the worktree, or null when bare or on a branch with no commits yet."),
         current: z.boolean().describe("Whether this worktree is the current working tree."),
       }),
     )

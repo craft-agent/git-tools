@@ -27,7 +27,7 @@ export type RemovePlan = {
   listedPath: string
   /** The branch checked out; null when HEAD is detached. */
   branch: string | null
-  /** The full id of the commit checked out; null for a bare repository. */
+  /** The full id of the commit checked out; null for a bare repository or a branch with no commits yet. */
   tip: string | null
   /** Whether the directory is gone, so only git's record of the worktree is pruned. */
   gone: boolean

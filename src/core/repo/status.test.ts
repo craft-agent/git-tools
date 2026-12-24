@@ -110,6 +110,7 @@ describe("git_repo_read status", () => {
     expect(status.head).toBe(null)
     expect(status.base).toBe(null)
     expect(status.clean).toBe(true)
+    expect(status.worktrees).toEqual([{ path: repo.dir, branch: "main", head: null, current: true }])
   })
 
   test("reports detached HEAD", async () => {
