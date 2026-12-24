@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { ToolError, type ErrorCode } from "./errors"
-import { exec, type ExecResult } from "./exec"
+import { exec, isSpawnNotFound, type ExecResult } from "./exec"
 import { passedEnv } from "./git"
 import { LOCAL_BRANCH_PREFIX } from "./refs"
 
@@ -99,10 +99,6 @@ export function ghEnv(): Record<string, string> {
 export function githubRepo(url: string): GithubRepo | null {
   const match = GITHUB_URL_PATTERN.exec(url.trim())
   return match ? { owner: match[1]!, name: match[2]! } : null
-}
-
-function isSpawnNotFound(error: unknown): boolean {
-  return error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT"
 }
 
 function trimmed(text: string): string {

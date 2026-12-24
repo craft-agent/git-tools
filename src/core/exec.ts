@@ -148,3 +148,8 @@ export const OUTPUT_TAIL_LINES = 40
 export function outputTail(result: Pick<ExecResult, "stdout" | "stderr">, lines = OUTPUT_TAIL_LINES): string {
   return `${result.stdout}\n${result.stderr}`.trim().split("\n").slice(-lines).join("\n")
 }
+
+/** Whether `exec` rejected because the program is not installed or not on the `PATH`. */
+export function isSpawnNotFound(error: unknown): boolean {
+  return error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT"
+}

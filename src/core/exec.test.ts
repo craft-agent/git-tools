@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { exec, outputTail } from "./exec"
+import { exec, isSpawnNotFound, outputTail } from "./exec"
 
 const ENV = { PATH: process.env.PATH ?? "" }
 
@@ -138,5 +138,21 @@ describe("outputTail", () => {
 
   test("is empty for no output", () => {
     expect(outputTail({ stdout: "", stderr: "" })).toBe("")
+  })
+})
+
+describe("isSpawnNotFound", () => {
+  test("is true for a program that does not exist", async () => {
+    const error = await exec(["definitely-not-a-program"], { env: ENV }).catch((e: unknown) => e)
+    expect(isSpawnNotFound(error)).toBe(true)
+  })
+
+  test("is false for another error code", () => {
+    expect(isSpawnNotFound(Object.assign(new Error("denied"), { code: "EACCES" }))).toBe(false)
+  })
+
+  test("is false for what is not an error", () => {
+    expect(isSpawnNotFound({ code: "ENOENT" })).toBe(false)
+    expect(isSpawnNotFound(undefined)).toBe(false)
   })
 })
