@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  acceptedFact,
   branchFact,
   commitsFact,
   filesFact,
@@ -59,10 +60,20 @@ describe("forcePushFact", () => {
   })
 })
 
+describe("acceptedFact", () => {
+  test("labels the fact Accepted findings and joins the fingerprints", () => {
+    expect(acceptedFact(["a.txt:1:github-pat", "b.txt:2:github-pat"])).toEqual({
+      label: "Accepted findings",
+      value: "a.txt:1:github-pat, b.txt:2:github-pat",
+    })
+  })
+})
+
 describe("GIT_FACT_TRANSLATIONS", () => {
   const ja = translator(GIT_FACT_TRANSLATIONS, "ja")
   const facts: CallFact[] = [
     forcePushFact(),
+    acceptedFact(["a.txt:1:github-pat"]),
     linesFact(3, 1),
     filesFact(1),
     filesFact(2),
