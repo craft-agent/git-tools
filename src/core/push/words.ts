@@ -8,14 +8,19 @@ export const PUSH_TRANSLATIONS: Translations = {
     "About to push branches": "ブランチを push しようとしています",
     "About to push {branch} to {remote}": "{branch} を {remote} に push しようとしています",
     "About to push {count} branches to {remote}": "{count} 本のブランチを {remote} に push しようとしています",
+    "About to force push {branch} to {remote}": "{branch} を {remote} に force push しようとしています",
+    "About to force push {count} branches to {remote}":
+      "{count} 本のブランチを {remote} に force push しようとしています",
+    "About to push {count} branches to {remote}, {forced} of them by force":
+      "{count} 本のブランチを {remote} に push しようとしています（うち {forced} 本は force push）",
     Branches: "送るブランチ",
-    "{create} (new)": "{create}（新規）",
-    "{fast_forward} (fast forward)": "{fast_forward}（fast-forward）",
-    "{force} (force)": "{force}（force push）",
-    "{create} (new); {fast_forward} (fast forward)": "{create}（新規）、{fast_forward}（fast-forward）",
-    "{create} (new); {force} (force)": "{create}（新規）、{force}（force push）",
-    "{fast_forward} (fast forward); {force} (force)": "{fast_forward}（fast-forward）、{force}（force push）",
-    "{create} (new); {fast_forward} (fast forward); {force} (force)":
-      "{create}（新規）、{fast_forward}（fast-forward）、{force}（force push）",
+    "force: {force}": "force push: {force}",
+    "new: {create}": "新規: {create}",
+    "fast forward: {fast_forward}": "fast-forward: {fast_forward}",
+    "force: {force}; new: {create}": "force push: {force}; 新規: {create}",
+    "force: {force}; fast forward: {fast_forward}": "force push: {force}; fast-forward: {fast_forward}",
+    "new: {create}; fast forward: {fast_forward}": "新規: {create}; fast-forward: {fast_forward}",
+    "force: {force}; new: {create}; fast forward: {fast_forward}":
+      "force push: {force}; 新規: {create}; fast-forward: {fast_forward}",
   },
 }

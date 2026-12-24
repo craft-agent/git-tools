@@ -10,11 +10,11 @@ export type SendRequest = z.output<typeof sendSchema>
 /** The kinds of push a send can make; `none` is a branch with nothing to push. */
 export type SentKind = Exclude<PushKind, "none">
 
-/** The words that name each kind of push, in the order a description lists them. */
+/** The words that name each kind of push, in the order a description lists them: force first, because a value is cut from its end. */
 export const KIND_WORDS: Record<SentKind, string> = {
+  force: "force",
   create: "new",
   fast_forward: "fast forward",
-  force: "force",
 }
 
 /** A full commit id: 40 hex digits, or 64 in a repository that uses SHA-256, lowercase. */

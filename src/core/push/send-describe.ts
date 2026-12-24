@@ -1,7 +1,7 @@
 import { acceptedFact } from "../commit/commit-describe"
 import { git } from "../git"
-import { commitsFact, forcePushFact } from "../git-facts"
-import type { CallDescription, CallFact } from "../tool"
+import { commitsFact } from "../git-facts"
+import type { CallDescription, CallFact, CallHeadline } from "../tool"
 import { isAncestor } from "../tree"
 import { hasCommit } from "./branch-state"
 import { KIND_WORDS, requireLocalPins, type SendRequest, type SentKind } from "./send-plan"
@@ -20,13 +20,13 @@ const KINDS = Object.keys(KIND_WORDS) as SentKind[]
 
 /**
  * The `Branches` fact: the branches grouped by the kind of push they make,
- * each group as `<branches> (<kind>)` and the groups joined with `; `. Each
+ * each group as `<kind>: <branches>` and the groups joined with `; `. Each
  * template holds the kind words, so the entry point can translate them; the
  * branch names are its values.
  */
 export function branchesFact(entries: KindedBranch[]): CallFact {
   const present = KINDS.filter((kind) => entries.some((entry) => entry.kind === kind))
-  const text = present.map((kind) => `{${kind}} (${KIND_WORDS[kind]})`).join(KIND_SEPARATOR)
+  const text = present.map((kind) => `${KIND_WORDS[kind]}: {${kind}}`).join(KIND_SEPARATOR)
   const values = Object.fromEntries(
     present.map((kind) => [
       kind,
@@ -64,11 +64,33 @@ async function leavingCommits(root: string, request: SendRequest, signal?: Abort
 }
 
 /**
+ * The headline of the send: the branch or the number of branches, the remote,
+ * and whether the push is forced. It carries the force because some places
+ * show only the start of a prompt.
+ */
+export function sendHeadline(entries: KindedBranch[], remote: string): CallHeadline {
+  const forced = entries.filter((entry) => entry.kind === "force").length
+  if (entries.length === 1) {
+    return {
+      text: forced === 0 ? "About to push {branch} to {remote}" : "About to force push {branch} to {remote}",
+      values: { branch: entries[0]!.branch, remote },
+    }
+  }
+  const values = { count: String(entries.length), remote }
+  if (forced === 0) return { text: "About to push {count} branches to {remote}", values }
+  if (forced === entries.length) return { text: "About to force push {count} branches to {remote}", values }
+  return {
+    text: "About to push {count} branches to {remote}, {forced} of them by force",
+    values: { ...values, forced: String(forced) },
+  }
+}
+
+/**
  * What a call of `git_push_send` will do, for the person approving it, from
- * this repository alone (no remote is read): whether the push needs a force,
- * the branches and their kinds, and the commits that leave. The arguments
- * already pin every commit and lease, so there are no pins. It throws when a
- * local check of the request fails.
+ * this repository alone (no remote is read): a headline that says whether the
+ * push is forced, the branches and their kinds, and the commits that leave.
+ * The arguments already pin every commit and lease, so there are no pins. It
+ * throws when a local check of the request fails.
  */
 export async function sendDescription(
   root: string,
@@ -84,20 +106,9 @@ export async function sendDescription(
 
   const accepted = [...new Set(acceptFindings)]
   const facts: CallFact[] = [
-    ...(entries.some((entry) => entry.kind === "force") ? [forcePushFact()] : []),
     branchesFact(entries),
     commitsFact(await leavingCommits(root, request, signal)),
     ...(accepted.length > 0 ? [acceptedFact(accepted)] : []),
   ]
-  const { remote } = request
-  return {
-    headline:
-      entries.length === 1
-        ? { text: "About to push {branch} to {remote}", values: { branch: entries[0]!.branch, remote } }
-        : {
-            text: "About to push {count} branches to {remote}",
-            values: { count: String(entries.length), remote },
-          },
-    facts,
-  }
+  return { headline: sendHeadline(entries, request.remote), facts }
 }
