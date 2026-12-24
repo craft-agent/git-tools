@@ -56,6 +56,12 @@ export async function operationInProgress(root: string, signal?: AbortSignal): P
   return null
 }
 
+/** The tracked files with uncommitted changes, staged or not: one line of `git status --porcelain` each. */
+export async function trackedChanges(root: string, signal?: AbortSignal): Promise<string[]> {
+  const status = await git(["status", "--porcelain", "--untracked-files=no"], { cwd: root, signal })
+  return status.split("\n").filter(Boolean)
+}
+
 /**
  * Resolves an absolute path inside the git directory for `name`, resolving per-worktree paths.
  */

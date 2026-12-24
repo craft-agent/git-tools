@@ -1,9 +1,9 @@
 import { ToolError } from "../errors"
-import { git, gitResult, requireGitVersion } from "../git"
+import { gitResult, requireGitVersion } from "../git"
 import { AUTOSQUASH_PATTERN, commitLines, type CommitLine } from "../history"
 import { checkRewrite, currentBranch, isAncestor, resolveCommit, type RewriteCheck } from "../rewrite"
 import { readStack, stackBranches, topBranch, type Stack } from "../stack"
-import { defaultBranchRef, operationInProgress } from "../tree"
+import { defaultBranchRef, operationInProgress, trackedChanges } from "../tree"
 import type { LayerTip } from "./rebase-state"
 import { otherWorktrees } from "./stack-read"
 
@@ -61,8 +61,7 @@ async function requireStartable(root: string, args: StartArgs, signal?: AbortSig
   }
   const branch = await currentBranch(root, signal)
   if (!branch) throw invalid("HEAD is detached; check out a branch of the stack.")
-  const tracked = await git(["status", "--porcelain", "--untracked-files=no"], { cwd: root, signal })
-  if (tracked.trim() !== "") {
+  if ((await trackedChanges(root, signal)).length > 0) {
     throw new ToolError("dirty_tree", "There are uncommitted changes; commit or stash them before rebasing.")
   }
   return branch

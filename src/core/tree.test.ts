@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { tempRepo, type TempRepo } from "../testing/git-repo"
 import { ToolError } from "./errors"
 import { gitResult } from "./git"
-import { defaultBranchRef, gitPath, operationInProgress, workingTree } from "./tree"
+import { defaultBranchRef, gitPath, operationInProgress, trackedChanges, workingTree } from "./tree"
 
 const repos: TempRepo[] = []
 
@@ -118,6 +118,40 @@ describe("operationInProgress", () => {
     const res = await gitResult(["cherry-pick", topicSha], { cwd: repo.dir })
     expect(res.code).not.toBe(0)
     expect(await operationInProgress(repo.dir)).toBe("cherry-pick")
+  })
+})
+
+describe("trackedChanges", () => {
+  test("is empty for a clean tree", async () => {
+    const repo = await tempRepo()
+    repos.push(repo)
+
+    expect(await trackedChanges(repo.dir)).toEqual([])
+  })
+
+  test("has one entry for an unstaged change", async () => {
+    const repo = await tempRepo()
+    repos.push(repo)
+
+    repo.write("README.md", "changed\n")
+    expect(await trackedChanges(repo.dir)).toEqual([" M README.md"])
+  })
+
+  test("has one entry for a staged change", async () => {
+    const repo = await tempRepo()
+    repos.push(repo)
+
+    repo.write("README.md", "changed\n")
+    await repo.git(["add", "README.md"])
+    expect(await trackedChanges(repo.dir)).toEqual(["M  README.md"])
+  })
+
+  test("leaves untracked files out", async () => {
+    const repo = await tempRepo()
+    repos.push(repo)
+
+    repo.write("new.txt", "content\n")
+    expect(await trackedChanges(repo.dir)).toEqual([])
   })
 })
 
