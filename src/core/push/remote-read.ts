@@ -1,6 +1,7 @@
 import { ToolError, isToolError } from "../errors"
-import { git, gitResult } from "../git"
-import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { git } from "../git"
+import { LOCAL_BRANCH_PREFIX } from "../refs"
+import { recordedDefault } from "../remotes"
 
 /** How long the read of the remote may take. */
 export const LS_REMOTE_TIMEOUT_MS = 30_000
@@ -18,12 +19,8 @@ export type RemoteHeads = {
 
 /** The default branch this repository recorded for `remote` (`refs/remotes/<remote>/HEAD`), or null. */
 async function recordedDefaultBranch(root: string, remote: string, signal?: AbortSignal): Promise<string | null> {
-  const head = await gitResult(["symbolic-ref", "--quiet", "--short", `${REMOTE_REFS_PREFIX}${remote}/HEAD`], {
-    cwd: root,
-    signal,
-  })
-  const target = head.code === 0 ? head.stdout.trim() : ""
-  return target.startsWith(`${remote}/`) ? target.slice(remote.length + 1) : null
+  const target = await recordedDefault(root, remote, signal)
+  return target?.startsWith(`${remote}/`) ? target.slice(remote.length + 1) : null
 }
 
 /**
