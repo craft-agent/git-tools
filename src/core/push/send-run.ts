@@ -1,7 +1,7 @@
-import { isExecutableFile } from "../commit/commit-run"
 import { isToolError, ToolError } from "../errors"
 import { outputTail, type ExecResult } from "../exec"
 import { gitResult } from "../git"
+import { isExecutableFile } from "../paths"
 import { LOCAL_BRANCH_PREFIX } from "../refs"
 import { gitPath } from "../tree"
 import { readRemote } from "./remote-read"
