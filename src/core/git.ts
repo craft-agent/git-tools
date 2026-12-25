@@ -288,6 +288,11 @@ export async function git(args: string[], options: GitOptions): Promise<string> 
   return result.stdout
 }
 
+/** The names in the NUL-separated output of a `git ... -z` listing. */
+export function splitNames(output: string): string[] {
+  return output.split("\0").filter(Boolean)
+}
+
 /**
  * Classifies a failure from `rev-parse --show-toplevel`.
  * The untranslated config key `safe.directory` is checked on failure; the config

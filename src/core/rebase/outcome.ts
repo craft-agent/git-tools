@@ -1,6 +1,6 @@
 import { readConflictMap } from "../conflicts"
 import { outputTail, type ExecResult } from "../exec"
-import { classifyGitFailure, git, gitResult } from "../git"
+import { classifyGitFailure, git, gitResult, splitNames } from "../git"
 import { AUTOSQUASH_PATTERN } from "../history"
 import { findCommit, LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
 import { ownRemoteRefs, shortSha } from "../rewrite"
@@ -43,7 +43,7 @@ export type OutcomeInput = {
 /** The paths git lists as unmerged, relative to the working tree root. */
 export async function unmergedPaths(root: string, signal?: AbortSignal): Promise<string[]> {
   const out = await git(["diff", "--name-only", "--diff-filter=U", "-z"], { cwd: root, signal })
-  return out.split("\0").filter(Boolean)
+  return splitNames(out)
 }
 
 /** The commit a stopped rebase is replaying, as `REBASE_HEAD` names it; null when none. */

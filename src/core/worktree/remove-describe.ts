@@ -1,4 +1,4 @@
-import { git } from "../git"
+import { git, splitNames } from "../git"
 import type { CallDescription, CallFact, CallHeadline } from "../tool"
 import type { RemovePlan } from "./remove-plan"
 
@@ -8,7 +8,7 @@ async function ignoredPathCount(directory: string, signal?: AbortSignal): Promis
     cwd: directory,
     signal,
   })
-  return listing.split("\0").filter(Boolean).length
+  return splitNames(listing).length
 }
 
 /** The `Ignored files` fact: how many ignored paths the removal deletes with the directory, as `1 path lost` or `3 paths lost`. */
