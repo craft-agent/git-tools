@@ -1,7 +1,7 @@
 import { isToolError, ToolError } from "../errors"
 import { git, gitResult } from "../git"
 import type { CommitLine } from "../history"
-import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { isBranchName, LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
 import { remoteNames } from "../remotes"
 import { resolveCommit } from "../rewrite"
 import { forkDetails, layersAbove, readStack, topBranch, type Stack } from "../stack"
@@ -101,8 +101,7 @@ async function refExists(root: string, ref: string, signal?: AbortSignal): Promi
 async function requireNewBranch(root: string, name: string, remotes: string[], signal?: AbortSignal): Promise<void> {
   if (name === "") throw invalid("A branch name is empty.")
   if (name.startsWith("-")) throw invalid(`${name} is an option, not a branch name.`)
-  const checked = await gitResult(["check-ref-format", "--branch", name], { cwd: root, signal })
-  if (checked.code !== 0 || checked.stdout.trim() !== name) throw invalid(`${name} is not a valid branch name.`)
+  if (!(await isBranchName(root, name, signal))) throw invalid(`${name} is not a valid branch name.`)
   if (await refExists(root, `${LOCAL_BRANCH_PREFIX}${name}`, signal))
     throw invalid(`The branch ${name} already exists.`)
   for (const remote of remotes) {

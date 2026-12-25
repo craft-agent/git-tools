@@ -1,7 +1,7 @@
 import { lstat } from "node:fs/promises"
 import { ToolError } from "../errors"
 import { gitResult } from "../git"
-import { LOCAL_BRANCH_PREFIX } from "../refs"
+import { isBranchName, LOCAL_BRANCH_PREFIX } from "../refs"
 import { listWorktrees } from "../worktrees"
 import { repositoryName, worktreePath } from "./layout"
 
@@ -43,8 +43,7 @@ function invalidBranch(branch: string): ToolError {
 /** Throws `invalid_argument` unless `branch` is a plain branch name git accepts (not blank, not an option, not a `@{-1}` style shorthand). */
 async function requireBranchName(root: string, branch: string, signal?: AbortSignal): Promise<void> {
   if (branch.trim() === "" || branch.startsWith(OPTION_PREFIX)) throw invalidBranch(branch)
-  const result = await gitResult(["check-ref-format", "--branch", branch], { cwd: root, signal })
-  if (result.code !== 0 || result.stdout.trim() !== branch) throw invalidBranch(branch)
+  if (!(await isBranchName(root, branch, signal))) throw invalidBranch(branch)
 }
 
 /** Throws `invalid_argument` unless `from`, when given, is not blank and not an option. */
