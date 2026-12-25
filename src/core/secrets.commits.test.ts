@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
-import { tempRepo, type TempRepo } from "../../testing/git-repo"
-import { PREFIXED } from "../../testing/secret-fixtures"
+import { tempRepo, type TempRepo } from "../testing/git-repo"
+import { PREFIXED } from "../testing/secret-fixtures"
 import { scanCommits } from "./secrets"
 
 const SECRET_LINE = `const v = "${PREFIXED["github-pat"]}"\n`

@@ -15,7 +15,6 @@ export const COMMIT_TRANSLATIONS: Translations = {
     "About to commit {subject}": "{subject} をコミットしようとしています",
     "About to commit a fixup of {commit}": "{commit} の fixup をコミットしようとしています",
     "Commit message": "コミットメッセージ",
-    "Accepted findings": "許可する検出",
     "Amend the last commit": "直前のコミットを修正する",
     "About to amend the last commit": "直前のコミットを修正しようとしています",
     "About to amend {commit}": "{commit} を修正しようとしています",

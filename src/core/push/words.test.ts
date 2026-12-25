@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { acceptedFact } from "../commit/commit-describe"
 import { callDescription, templatePlaceholders } from "../describe"
 import { FACT_TRANSLATIONS } from "../facts"
 import { GIT_FACT_TRANSLATIONS } from "../git-facts"
@@ -18,12 +17,8 @@ const ja = translator(PUSH_TRANSLATIONS, "ja")
 
 const PUSH_TOOLS: ToolSpec[] = [pushRead, pushSend]
 
-/** The words the shared fact tables own, and the commit table's `Accepted findings`, which the push table leaves out. */
-const SHARED_WORDS = new Set([
-  ...Object.keys(FACT_TRANSLATIONS.ja!),
-  ...Object.keys(GIT_FACT_TRANSLATIONS.ja!),
-  acceptedFact([]).label,
-])
+/** The words the shared fact tables own, which the push table leaves out. */
+const SHARED_WORDS = new Set([...Object.keys(FACT_TRANSLATIONS.ja!), ...Object.keys(GIT_FACT_TRANSLATIONS.ja!)])
 
 const repos: TempRepo[] = []
 

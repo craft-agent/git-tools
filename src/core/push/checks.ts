@@ -1,4 +1,4 @@
-import { scanCommits } from "../commit/secrets"
+import { scanCommits } from "../secrets"
 import type { BranchState } from "./branch-state"
 import {
   publishedTextFindings,

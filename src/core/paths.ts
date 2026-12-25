@@ -1,5 +1,7 @@
-import { realpath } from "node:fs/promises"
+import { realpath, stat } from "node:fs/promises"
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path"
+
+const EXECUTABLE_BITS = 0o111
 
 /** The real path of `path`, else `path` itself when it cannot be resolved (it does not exist). */
 export async function realpathOrSelf(path: string): Promise<string> {
@@ -36,6 +38,16 @@ export async function isWithin(dir: string, root: string): Promise<boolean> {
   try {
     const path = relative(await realpath(root), await realpath(dir))
     return path === "" || !(path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path))
+  } catch {
+    return false
+  }
+}
+
+/** Whether `path` is a regular file with an executable bit, which is what makes git run it as a hook. */
+export async function isExecutableFile(path: string): Promise<boolean> {
+  try {
+    const stats = await stat(path)
+    return stats.isFile() && (stats.mode & EXECUTABLE_BITS) !== 0
   } catch {
     return false
   }

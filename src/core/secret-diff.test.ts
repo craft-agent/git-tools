@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { diffOf, PREFIXED, randomish, rulesOf } from "../../testing/secret-fixtures"
+import { diffOf, PREFIXED, randomish, rulesOf } from "../testing/secret-fixtures"
 import { scanDiff } from "./secret-diff"
 
 describe("scanDiff", () => {

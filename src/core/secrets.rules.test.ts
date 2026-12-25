@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { PREFIXED, randomish, rulesOf } from "../../testing/secret-fixtures"
+import { PREFIXED, randomish, rulesOf } from "../testing/secret-fixtures"
 
 describe("scanDiff known prefixes", () => {
   for (const [rule, value] of Object.entries(PREFIXED)) {

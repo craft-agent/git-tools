@@ -1,20 +1,19 @@
-import { stat } from "node:fs/promises"
 import { z } from "zod"
 import { ToolError } from "../errors"
 import { outputTail } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
+import { isExecutableFile } from "../paths"
 import type { RewriteCheck } from "../rewrite"
+import { SCAN_DIFF_OPTIONS, findingSchema, scanDiff } from "../secret-diff"
+import { scanSecrets, sortFindings } from "../secrets"
 import { gitPath } from "../tree"
 import { landedFileSchema, landedFiles, remainingChanges, remainingSchema, splitNames } from "./commit-landed"
 import { checkMessage, lintSchema } from "./lint"
 import { DEFAULT_BODY_WRAP, DEFAULT_SUBJECT_MAX, MAX_WIDTH, MIN_WIDTH } from "./message-rules"
-import { SCAN_DIFF_OPTIONS, type Finding, findingSchema, scanDiff } from "./secret-diff"
-import { scanSecrets } from "./secrets"
 
 /** A commit runs the repository's hooks, which can be slow. */
 const COMMIT_TIMEOUT_MS = 600_000
 const COMMIT_HOOKS = ["pre-commit", "prepare-commit-msg", "commit-msg"] as const
-const EXECUTABLE_BITS = 0o111
 
 /** The arguments every tool that makes a commit takes besides its message. */
 export const commitCheckInput = {
@@ -105,28 +104,8 @@ export async function normalizeMessage(
   return normalized
 }
 
-/** Splits findings into those whose fingerprint was accepted (deduped, in order) and the rest. */
-export function sortFindings<T extends Pick<Finding, "fingerprint">>(
-  findings: T[],
-  acceptFingerprints: string[] | undefined,
-) {
-  const allowed = new Set(acceptFingerprints)
-  const accepted = [...new Set(findings.filter((f) => allowed.has(f.fingerprint)).map((f) => f.fingerprint))]
-  return { rejected: findings.filter((f) => !allowed.has(f.fingerprint)), accepted }
-}
-
 async function modifiedFiles(root: string, signal: AbortSignal | undefined): Promise<string[]> {
   return splitNames(await git(["diff", "--name-only", "-z"], { cwd: root, signal }))
-}
-
-/** Whether `path` is a regular file with an executable bit, which is what makes git run it as a hook. */
-export async function isExecutableFile(path: string): Promise<boolean> {
-  try {
-    const stats = await stat(path)
-    return stats.isFile() && (stats.mode & EXECUTABLE_BITS) !== 0
-  } catch {
-    return false
-  }
 }
 
 /** The commit hooks that would run here. */

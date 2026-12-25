@@ -4,7 +4,7 @@
  * this source: every value is built from parts at runtime.
  */
 
-import { scanDiff } from "../core/commit/secret-diff"
+import { scanDiff } from "../core/secret-diff"
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 

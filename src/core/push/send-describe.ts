@@ -1,6 +1,5 @@
-import { acceptedFact } from "../commit/commit-describe"
 import { git } from "../git"
-import { commitsFact } from "../git-facts"
+import { acceptedFact, commitsFact } from "../git-facts"
 import type { CallDescription, CallFact, CallHeadline } from "../tool"
 import { isAncestor } from "../tree"
 import { hasCommit } from "./branch-state"

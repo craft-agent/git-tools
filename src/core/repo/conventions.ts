@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises"
 import { join } from "node:path"
 import { z } from "zod"
+import { COMMITLINT_CONFIG_FILES } from "../commitlint"
 import { git, gitResult } from "../git"
 
 /** How many recent non-merge commits `conventions` samples when no limit is given. */
@@ -9,19 +10,6 @@ export const DEFAULT_SAMPLE = 30
 export const MAX_SAMPLE = 200
 const SUBJECTS_MAX = 15
 const CONVENTIONAL_SUBJECT_PATTERN = /^(\w+)(?:\(([^)]+)\))?!?:\s/
-
-/** The file names commitlint reads its configuration from, relative to the working tree root. */
-export const COMMITLINT_CONFIG_FILES = [
-  "commitlint.config.js",
-  "commitlint.config.cjs",
-  "commitlint.config.mjs",
-  "commitlint.config.ts",
-  ".commitlintrc",
-  ".commitlintrc.json",
-  ".commitlintrc.js",
-  ".commitlintrc.yml",
-  ".commitlintrc.yaml",
-]
 
 const CONFIG_FILES = [
   ...COMMITLINT_CONFIG_FILES,

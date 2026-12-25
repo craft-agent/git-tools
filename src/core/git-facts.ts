@@ -42,11 +42,17 @@ export function forcePushFact(): CallFact {
   return { label: "Push", value: { text: "needs a force push" } }
 }
 
+/** The `Accepted findings` fact: the fingerprints of the findings a call lets through. */
+export function acceptedFact(fingerprints: string[]): CallFact {
+  return { label: "Accepted findings", value: fingerprints.join(", ") }
+}
+
 /** The translations of the labels and the value templates of the facts above. */
 export const GIT_FACT_TRANSLATIONS: Translations = {
   ja: {
     Push: "プッシュ",
     "needs a force push": "force push が必要",
+    "Accepted findings": "許可する検出",
     Branch: "ブランチ",
     "New branches": "新しいブランチ",
     "{name} from {base}": "{name}（{base} から）",

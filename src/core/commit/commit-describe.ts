@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto"
 import { git, gitResult } from "../git"
+import { acceptedFact } from "../git-facts"
+import { scanSecrets } from "../secrets"
 import type { CallFact } from "../tool"
 import { parseNumstat } from "./commit-landed"
-import { scanSecrets } from "./secrets"
 
 /** The files the index changes against HEAD and the lines they add and remove; a binary file counts as a file with no lines. */
 export async function stagedChanges(
@@ -30,11 +31,6 @@ export async function indexPins(root: string, signal: AbortSignal | undefined): 
     head: head.code === 0 ? head.stdout.trim() : "",
     index: createHash("sha256").update(entries).digest("hex"),
   }
-}
-
-/** The `Accepted findings` fact for these fingerprints. */
-export function acceptedFact(fingerprints: string[]): CallFact {
-  return { label: "Accepted findings", value: fingerprints.join(", ") }
 }
 
 /**

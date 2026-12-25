@@ -1,5 +1,5 @@
-import { sortFindings } from "../commit/commit-run"
 import { ToolError } from "../errors"
+import { sortFindings } from "../secrets"
 import type { PushPreview } from "./schema"
 
 /** Throws `push_refused`, with the refusals in `details`, when the preview refuses the push. */

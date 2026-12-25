@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { realpath } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { isWithin, realpathOfExisting, realpathOrSelf } from "./paths"
+import { isExecutableFile, isWithin, realpathOfExisting, realpathOrSelf } from "./paths"
 
 let root: string
 
@@ -58,5 +58,19 @@ describe("realpathOfExisting", () => {
     expect(await realpathOfExisting(join(root, "link", "deeper"))).toBe(join(real, "deeper"))
     expect(await realpathOfExisting(join(root, "link", "a", "b"))).toBe(join(real, "a", "b"))
     expect(await realpathOfExisting(join(root, "missing"))).toBe(join(await realpath(root), "missing"))
+  })
+})
+
+describe("isExecutableFile", () => {
+  test("is true for a regular file with an executable bit", async () => {
+    writeFileSync(join(root, "hook"), "", { mode: 0o755 })
+    expect(await isExecutableFile(join(root, "hook"))).toBe(true)
+  })
+
+  test("is false for a file without one, a directory and a missing path", async () => {
+    writeFileSync(join(root, "plain"), "", { mode: 0o644 })
+    expect(await isExecutableFile(join(root, "plain"))).toBe(false)
+    expect(await isExecutableFile(join(root, "inside"))).toBe(false)
+    expect(await isExecutableFile(join(root, "missing"))).toBe(false)
   })
 })
