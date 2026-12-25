@@ -7,7 +7,8 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { git, type GitOptions, resetGitCheck } from "../core/git"
+import { exec } from "../core/exec"
+import { git, gitEnv, type GitOptions, resetGitCheck } from "../core/git"
 
 const TEMP_DIR_PREFIX = "git-repo-"
 
@@ -44,6 +45,26 @@ export type TempRepoOptions = {
   remote?: boolean
   /** Make one commit (`initial`, a README.md) on main and, with a remote, push it with upstream tracking; default true. */
   initialCommit?: boolean
+}
+
+/**
+ * Signs every commit made in `repo` from now on with an SSH key of its own, and
+ * turns `log.showSignature` on. There is no allowed signers file, so git cannot
+ * verify the signatures and prints `No signature` for each signed commit.
+ */
+export async function signCommits(repo: TempRepo): Promise<void> {
+  const key = join(repo.home, "signing-key")
+  const made = await exec(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key], { env: gitEnv() })
+  if (made.code !== 0) throw new Error(`ssh-keygen made no signing key: ${made.stderr.trim()}`)
+  const settings = {
+    "gpg.format": "ssh",
+    "user.signingKey": key,
+    "commit.gpgSign": "true",
+    "log.showSignature": "true",
+  }
+  for (const [name, value] of Object.entries(settings)) {
+    await repo.git(["config", "--file", join(repo.home, ".gitconfig"), name, value])
+  }
 }
 
 /**

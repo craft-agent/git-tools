@@ -75,10 +75,10 @@ async function unheldCommits(
   const heldBy = ["--not", "--branches", "--remotes", "--tags"]
   const total = Number((await git(["rev-list", "--count", "HEAD", ...heldBy], { cwd: directory, signal })).trim())
   if (total === 0) return { listed: [], total }
-  const log = await git(
-    ["log", "--no-show-signature", `--max-count=${MAX_LISTED_COMMITS}`, "--format=%H %s", "HEAD", ...heldBy],
-    { cwd: directory, signal },
-  )
+  const log = await git(["log", `--max-count=${MAX_LISTED_COMMITS}`, "--format=%H %s", "HEAD", ...heldBy], {
+    cwd: directory,
+    signal,
+  })
   const listed = log
     .split("\n")
     .filter(Boolean)
