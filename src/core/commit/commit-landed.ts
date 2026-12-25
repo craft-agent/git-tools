@@ -21,11 +21,6 @@ export const remainingSchema = z.object({
 type LandedFile = z.output<typeof landedFileSchema>
 type Remaining = z.output<typeof remainingSchema>
 
-/** The files named by a NUL-separated `git ... -z` listing. */
-export function splitNames(output: string): string[] {
-  return output.split("\0").filter(Boolean)
-}
-
 /** Parses `git show` or `git diff` `--numstat -z`: a rename is `added removed TAB NUL old NUL new NUL`. */
 export function parseNumstat(output: string): LandedFile[] {
   const tokens = output.split("\0")

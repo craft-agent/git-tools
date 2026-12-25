@@ -1,6 +1,6 @@
 import { ToolError } from "../errors"
 import { gitResult } from "../git"
-import { LOCAL_BRANCH_PREFIX } from "../refs"
+import { findCommit, LOCAL_BRANCH_PREFIX } from "../refs"
 import { readStack } from "../stack"
 import { currentBranch, defaultBranchRef } from "../tree"
 
@@ -29,8 +29,8 @@ type Selection = { top?: string; branches?: string[] }
 async function defaultBelow(root: string, signal?: AbortSignal): Promise<Below | null> {
   const name = await defaultBranchRef(root, signal)
   if (!name) return null
-  const resolved = await gitResult(["rev-parse", "--verify", "--quiet", `${name}^{commit}`], { cwd: root, signal })
-  return resolved.code === 0 ? { sha: resolved.stdout.trim(), name } : null
+  const sha = await findCommit(root, name, signal)
+  return sha !== null ? { sha, name } : null
 }
 
 /** The full id of the tip of the local branch `name`; `invalid_argument` for a name that cannot be one, `not_found` when there is none. */
@@ -38,17 +38,11 @@ export async function branchTip(root: string, name: string, signal?: AbortSignal
   if (name === "" || name.startsWith("-")) {
     throw new ToolError("invalid_argument", `"${name}" is not a branch name; name a local branch, not an option.`)
   }
-  const found = await gitResult(
-    ["rev-parse", "--verify", "--quiet", "--end-of-options", `${LOCAL_BRANCH_PREFIX}${name}^{commit}`],
-    {
-      cwd: root,
-      signal,
-    },
-  )
-  if (found.code !== 0) {
+  const sha = await findCommit(root, `${LOCAL_BRANCH_PREFIX}${name}`, signal)
+  if (sha === null) {
     throw new ToolError("not_found", `${name} is not a local branch; check the name, or create the branch first.`)
   }
-  return found.stdout.trim()
+  return sha
 }
 
 async function namedBranches(root: string, names: string[], signal?: AbortSignal): Promise<SelectedBranch[]> {

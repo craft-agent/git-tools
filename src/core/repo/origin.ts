@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { ToolError } from "../errors"
 import { git, gitResult, type GitOptions } from "../git"
+import { findCommit } from "../refs"
 
 const SHA_PATTERN = /^[0-9a-f]{4,64}$/i
 const ZERO_SHA_PATTERN = /^0+$/
@@ -67,11 +68,11 @@ function validateAnchor(anchor: OriginAnchor): void {
 type LocatedOrigin = Pick<z.output<typeof originSchema>, "located_by" | "pickaxe"> & { sha: string }
 
 async function locateSha(sha: string, options: GitOptions): Promise<LocatedOrigin> {
-  const resolved = await gitResult(["rev-parse", "--verify", "--quiet", `${sha}^{commit}`], options)
-  if (resolved.code !== 0) {
+  const found = await findCommit(options.cwd, sha, options.signal)
+  if (found === null) {
     throw new ToolError("not_found", `${sha} is not a commit in this clone; fetch it, or trace it where it lives.`)
   }
-  return { sha: resolved.stdout.trim(), located_by: "sha", pickaxe: null }
+  return { sha: found, located_by: "sha", pickaxe: null }
 }
 
 async function locateBlame(file: string, lines: string, options: GitOptions): Promise<LocatedOrigin> {

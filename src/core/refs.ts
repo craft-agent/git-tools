@@ -1,3 +1,5 @@
+import { gitResult } from "./git"
+
 /** The namespace git keeps the local branches in, without a trailing slash, as `for-each-ref` takes it. */
 export const LOCAL_BRANCH_NAMESPACE = "refs/heads"
 
@@ -16,4 +18,25 @@ const FULL_COMMIT_ID_PATTERN = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
  */
 export function isFullCommitId(value: string, options: { anyCase?: boolean } = {}): boolean {
   return FULL_COMMIT_ID_PATTERN.test(options.anyCase ? value.toLowerCase() : value)
+}
+
+/**
+ * Whether git accepts `name` as a branch name as it is written. A shorthand
+ * such as `@{-1}`, which git expands to another name, does not count.
+ */
+export async function isBranchName(root: string, name: string, signal?: AbortSignal): Promise<boolean> {
+  const checked = await gitResult(["check-ref-format", "--branch", name], { cwd: root, signal })
+  return checked.code === 0 && checked.stdout.trim() === name
+}
+
+/**
+ * The full id of the commit `ref` names (for an annotated tag, the commit it
+ * points at), or null when it names none here.
+ */
+export async function findCommit(root: string, ref: string, signal?: AbortSignal): Promise<string | null> {
+  const found = await gitResult(["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`], {
+    cwd: root,
+    signal,
+  })
+  return found.code === 0 ? found.stdout.trim() : null
 }

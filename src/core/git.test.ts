@@ -12,6 +12,7 @@ import {
   gitResult,
   repositoryRoot,
   resetGitCheck,
+  splitNames,
 } from "./git"
 
 const tempDirs: string[] = []
@@ -38,6 +39,20 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+describe("splitNames", () => {
+  test("splits names separated and ended by NUL", () => {
+    expect(splitNames("a.txt\0dir/b.txt\0")).toEqual(["a.txt", "dir/b.txt"])
+  })
+
+  test("keeps a name that holds a newline and a space whole", () => {
+    expect(splitNames("a b\nc.txt\0d.txt\0")).toEqual(["a b\nc.txt", "d.txt"])
+  })
+
+  test("gives an empty list for empty output", () => {
+    expect(splitNames("")).toEqual([])
+  })
 })
 
 describe("gitEnv", () => {

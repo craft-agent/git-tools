@@ -1,8 +1,9 @@
 import { mkdir } from "node:fs/promises"
 import { dirname } from "node:path"
 import { isToolError, ToolError } from "../errors"
-import { git, gitResult } from "../git"
+import { git } from "../git"
 import { realpathOrSelf } from "../paths"
+import { findCommit } from "../refs"
 import { readRemote, recordedDefault } from "../remotes"
 import { hasOrigin, ORIGIN_REMOTE, type AddPlan, type AddRequest } from "./add-plan"
 import type { AddedWorktree } from "./add-schema"
@@ -29,12 +30,6 @@ export async function fetchOrigin(root: string, signal?: AbortSignal): Promise<b
   }
 }
 
-/** The full commit `ref` names here, or null when it names none. */
-async function resolveCommit(root: string, ref: string, signal?: AbortSignal): Promise<string | null> {
-  const result = await gitResult(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], { cwd: root, signal })
-  return result.code === 0 ? result.stdout.trim() : null
-}
-
 /** The default branch `origin` names now (`main`), or null when the remote cannot be read. */
 async function liveDefault(root: string, signal?: AbortSignal): Promise<string | null> {
   try {
@@ -59,7 +54,7 @@ export async function originDefault(root: string, signal?: AbortSignal): Promise
     ...CONVENTIONAL_DEFAULTS.map((name) => `${ORIGIN_REMOTE}/${name}`),
   ]
   for (const ref of refs) {
-    const sha = ref === null ? null : await resolveCommit(root, ref, signal)
+    const sha = ref === null ? null : await findCommit(root, ref, signal)
     if (ref !== null && sha !== null) return { ref, sha }
   }
   return null
@@ -76,7 +71,7 @@ async function startingPoint(
   signal?: AbortSignal,
 ): Promise<Base> {
   if (from !== undefined) {
-    const sha = await resolveCommit(root, from, signal)
+    const sha = await findCommit(root, from, signal)
     if (sha === null) {
       throw new ToolError(
         "not_found",
@@ -92,7 +87,7 @@ async function startingPoint(
     }
     return base
   }
-  const sha = await resolveCommit(root, HEAD_REF, signal)
+  const sha = await findCommit(root, HEAD_REF, signal)
   if (sha === null) {
     throw new ToolError(
       "invalid_argument",
