@@ -1,9 +1,11 @@
 import { isToolError, ToolError } from "../errors"
 import { git, gitResult } from "../git"
-import { REMOTE_REFS_PREFIX, resolveCommit } from "../rewrite"
+import type { CommitLine } from "../history"
+import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { remoteNames } from "../remotes"
+import { resolveCommit } from "../rewrite"
 import { forkDetails, layersAbove, readStack, topBranch, type Stack } from "../stack"
 import { currentBranch, operationInProgress } from "../tree"
-import type { RangeCommit } from "./start-plan"
 
 /** The arguments of `git_rebase_split`. */
 export type SplitArgs = { at?: string[]; names?: string[]; add?: string }
@@ -22,7 +24,7 @@ export type SplitPlan = {
   /** The new empty layer to start on top, when given. */
   add: string | undefined
   /** The current layer's own commits, oldest first. */
-  commits: RangeCommit[]
+  commits: CommitLine[]
 }
 
 function invalid(message: string): ToolError {
@@ -89,15 +91,6 @@ async function ownCommits(root: string, below: string, signal?: AbortSignal) {
     })
 }
 
-/** The remotes the clone knows. */
-async function remoteNames(root: string, signal?: AbortSignal): Promise<string[]> {
-  const out = await git(["remote"], { cwd: root, signal })
-  return out
-    .split("\n")
-    .map((name) => name.trim())
-    .filter(Boolean)
-}
-
 /** Whether the ref `ref` exists. */
 async function refExists(root: string, ref: string, signal?: AbortSignal): Promise<boolean> {
   const found = await gitResult(["rev-parse", "--verify", "--quiet", ref], { cwd: root, signal })
@@ -110,7 +103,8 @@ async function requireNewBranch(root: string, name: string, remotes: string[], s
   if (name.startsWith("-")) throw invalid(`${name} is an option, not a branch name.`)
   const checked = await gitResult(["check-ref-format", "--branch", name], { cwd: root, signal })
   if (checked.code !== 0 || checked.stdout.trim() !== name) throw invalid(`${name} is not a valid branch name.`)
-  if (await refExists(root, `refs/heads/${name}`, signal)) throw invalid(`The branch ${name} already exists.`)
+  if (await refExists(root, `${LOCAL_BRANCH_PREFIX}${name}`, signal))
+    throw invalid(`The branch ${name} already exists.`)
   for (const remote of remotes) {
     if (await refExists(root, `${REMOTE_REFS_PREFIX}${remote}/${name}`, signal)) {
       throw invalid(`A branch ${name} exists on ${remote}; name a branch that is new there too.`)
@@ -138,7 +132,7 @@ async function resolveCuts(
   root: string,
   at: string[],
   names: string[],
-  commits: RangeCommit[],
+  commits: CommitLine[],
   head: string,
   signal?: AbortSignal,
 ): Promise<SplitCut[]> {

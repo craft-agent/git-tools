@@ -7,10 +7,8 @@
 
 import { ToolError } from "./errors"
 import { git, gitResult } from "./git"
+import { LOCAL_BRANCH_NAMESPACE, LOCAL_BRANCH_PREFIX } from "./refs"
 import { currentBranch, defaultBranchRef, isAncestor } from "./tree"
-
-/** Where git keeps the local branches. */
-export const HEADS_REF = "refs/heads"
 
 /** One layer of a stack: the branches that share one tip. */
 export type StackLayer = {
@@ -38,7 +36,7 @@ type BranchTip = { branch: string; sha: string }
 
 /** The local branches `filters` (for-each-ref options) select, with their tips. */
 async function localBranches(root: string, filters: string[], signal?: AbortSignal): Promise<BranchTip[]> {
-  const out = await git(["for-each-ref", "--format=%(objectname) %(refname)", ...filters, HEADS_REF], {
+  const out = await git(["for-each-ref", "--format=%(objectname) %(refname)", ...filters, LOCAL_BRANCH_NAMESPACE], {
     cwd: root,
     signal,
   })
@@ -47,7 +45,7 @@ async function localBranches(root: string, filters: string[], signal?: AbortSign
     .filter(Boolean)
     .map((line) => {
       const [sha = "", ref = ""] = line.split(" ")
-      return { branch: ref.slice(`${HEADS_REF}/`.length), sha }
+      return { branch: ref.slice(LOCAL_BRANCH_PREFIX.length), sha }
     })
 }
 

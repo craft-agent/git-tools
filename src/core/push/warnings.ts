@@ -1,12 +1,11 @@
 import { git, gitResult } from "../git"
-import { REMOTE_REFS_PREFIX } from "../rewrite"
-import { isAncestor } from "../tree"
+import { REMOTE_REFS_PREFIX } from "../refs"
+import { isAncestor, trackedChanges } from "../tree"
 import type { BranchState } from "./branch-state"
 import type { SelectedBranch } from "./select"
 
 async function dirtyWarning(root: string, signal?: AbortSignal): Promise<string[]> {
-  const status = await git(["status", "--porcelain", "--untracked-files=no"], { cwd: root, signal })
-  const files = status.split("\n").filter(Boolean).length
+  const files = (await trackedChanges(root, signal)).length
   return files > 0 ? [`${files} tracked file(s) have uncommitted changes; they are not pushed.`] : []
 }
 

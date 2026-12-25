@@ -1,7 +1,7 @@
 import type { Stats } from "node:fs"
 import { stat } from "node:fs/promises"
 import { ToolError } from "./errors"
-import { abortError, exec, type ExecResult } from "./exec"
+import { abortError, exec, isSpawnNotFound, type ExecResult } from "./exec"
 
 /**
  * The oldest git with every option the tools use (`rev-parse --path-format`, 2.31);
@@ -114,10 +114,6 @@ export type GitOptions = {
    * never add `--no-verify` anywhere.
    */
   hooks?: boolean
-}
-
-function isSpawnNotFound(error: unknown): boolean {
-  return error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT"
 }
 
 function versionParts(version: string): [number, number, number] {

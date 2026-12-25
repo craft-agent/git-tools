@@ -1,5 +1,6 @@
 import type { z } from "zod"
 import { ToolError } from "../errors"
+import { isFullCommitId } from "../refs"
 import { shortSha } from "../rewrite"
 import type { PushKind, PushPreview, sendSchema } from "./schema"
 import { branchTip } from "./select"
@@ -17,9 +18,6 @@ export const KIND_WORDS: Record<SentKind, string> = {
   fast_forward: "fast forward",
 }
 
-/** A full commit id: 40 hex digits, or 64 in a repository that uses SHA-256, lowercase. */
-const FULL_ID_PATTERN = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
-
 function requireName(value: string, what: "remote" | "branch"): void {
   if (value === "" || value.trim() !== value || value.startsWith("-")) {
     throw new ToolError(
@@ -30,7 +28,7 @@ function requireName(value: string, what: "remote" | "branch"): void {
 }
 
 function requireFullId(value: string, what: string): void {
-  if (!FULL_ID_PATTERN.test(value)) {
+  if (!isFullCommitId(value)) {
     throw new ToolError(
       "invalid_argument",
       `${what} must be a full lowercase commit id (40 hexadecimal digits, 64 with SHA-256), not "${value}"; pass the preview's send as it is.`,

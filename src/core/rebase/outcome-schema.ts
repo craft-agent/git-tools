@@ -1,8 +1,6 @@
 import { z } from "zod"
 import { conflictMapSchema } from "../conflicts"
-
-/** How many trailing lines of git's output a paused result carries. */
-export const OUTPUT_TAIL_LINES = 40
+import { OUTPUT_TAIL_LINES } from "../exec"
 
 const commitSchema = z.object({
   sha: z.string().describe("The short commit id."),

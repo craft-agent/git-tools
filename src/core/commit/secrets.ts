@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { ToolError, isAbortError } from "../errors"
-import { exec } from "../exec"
+import { exec, isSpawnNotFound } from "../exec"
 import { DEFAULT_GIT_TIMEOUT_MS, git, gitEnv } from "../git"
 import { SCAN_DIFF_OPTIONS, dedupe, type Finding, findingSchema, makeFinding, scanDiff } from "./secret-diff"
 
@@ -83,10 +83,6 @@ function gitleaksArguments(root: string, scope: ScanScope): string[] {
     ...mode,
     root,
   ]
-}
-
-function isSpawnNotFound(error: unknown): boolean {
-  return error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT"
 }
 
 function normalizeScopePath(path: string): string {

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { git } from "../git"
+import { LOCAL_BRANCH_PREFIX } from "../refs"
 import { shortSha } from "../rewrite"
 import { defineTool, type ToolContext } from "../tool"
 import { workingTree } from "../tree"
@@ -44,7 +45,9 @@ const output = z.object({
 /** Deletes branches this call made, each only while it still points at the commit it was made at; a failure is ignored, since the call already failed. */
 async function removeCreated(root: string, created: SplitCut[], signal?: AbortSignal): Promise<void> {
   for (const cut of created) {
-    await git(["update-ref", "-d", `refs/heads/${cut.name}`, cut.sha], { cwd: root, signal }).catch(() => undefined)
+    await git(["update-ref", "-d", `${LOCAL_BRANCH_PREFIX}${cut.name}`, cut.sha], { cwd: root, signal }).catch(
+      () => undefined,
+    )
   }
 }
 

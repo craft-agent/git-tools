@@ -1,3 +1,5 @@
+import { AUTOSQUASH_PATTERN } from "../history"
+
 /** The subject width in columns that draws an error when no limit is given. */
 export const DEFAULT_SUBJECT_MAX = 72
 /** The body width in columns that draws a warning when no width is given. */
@@ -14,8 +16,6 @@ export const SUBJECT_TARGET_MAX = 60
 /** The `type(scope): summary` shape of a conventional subject. */
 export const CONVENTIONAL_PATTERN = /^[a-z]+(\([^)]+\))?!?: .+/
 const MERGE_OR_REVERT_PATTERN = /^(Merge|Revert)\b/
-/** The subjects `git rebase --autosquash` folds into an earlier commit. */
-export const AUTOSQUASH_PATTERN = /^(?:fixup|squash|amend)! /
 const FENCE_PATTERN = /^\s*(```|~~~)/
 const WRAP_EXEMPT_PATTERN = /^\s*(https?:\/\/|[-*]\s|\d+\.\s|\|)/
 

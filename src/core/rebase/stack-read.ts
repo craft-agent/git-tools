@@ -1,20 +1,14 @@
 import { realpath } from "node:fs/promises"
 import { z } from "zod"
 import { ToolError } from "../errors"
-import { AUTOSQUASH_PATTERN } from "../commit/message-rules"
 import { git } from "../git"
+import { AUTOSQUASH_PATTERN, commitLines } from "../history"
 import { realpathOrSelf } from "../paths"
-import {
-  checkRewrite,
-  ownRemoteRefs,
-  REMOTE_REFS_PREFIX,
-  rewriteCheckSchema,
-  shortSha,
-  type RewriteCheck,
-} from "../rewrite"
+import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { checkRewrite, ownRemoteRefs, rewriteCheckSchema, shortSha, type RewriteCheck } from "../rewrite"
 import { readStack, topBranch, type Stack, type StackLayer } from "../stack"
 import { currentBranch, defaultBranchRef, isAncestor } from "../tree"
-import { LOCAL_BRANCH_PREFIX, listWorktrees } from "../worktrees"
+import { listWorktrees } from "../worktrees"
 
 /** How many commits of a layer the read lists. */
 const MAX_LAYER_COMMITS = 30
@@ -69,21 +63,6 @@ export const stackViewSchema = z.object({
 
 type Remote = z.output<typeof remoteSchema>
 
-/** The commits `exclude..tip` adds, oldest first, as full ids with their subjects. */
-async function layerCommits(root: string, exclude: string, tip: string, signal?: AbortSignal) {
-  const out = await git(["log", "--reverse", "--topo-order", "--format=%H%x00%s", `${exclude}..${tip}`], {
-    cwd: root,
-    signal,
-  })
-  return out
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => {
-      const [sha = "", subject = ""] = line.split("\0")
-      return { sha, subject }
-    })
-}
-
 /** Where `tip` stands to the remote branch `ref`. */
 async function remoteState(root: string, tip: string, ref: string, signal?: AbortSignal): Promise<Remote["state"]> {
   const remoteRef = `${REMOTE_REFS_PREFIX}${ref}`
@@ -115,7 +94,7 @@ async function readLayer(
 ) {
   const layer: StackLayer = stack.layers[index]!
   const below = index === 0 ? stack.base : stack.layers[index - 1]!.tip
-  const all = await layerCommits(root, below, layer.tip, signal)
+  const all = await commitLines(root, [`${below}..${layer.tip}`], signal)
   const remotes: Remote[] = []
   for (const branch of layer.branches) {
     for (const own of await ownRemoteRefs(root, branch, signal)) {

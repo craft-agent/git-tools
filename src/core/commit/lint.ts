@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises"
 import { join } from "node:path"
 import { z } from "zod"
-import { exec } from "../exec"
+import { exec, outputTail } from "../exec"
 import { DEFAULT_GIT_TIMEOUT_MS, git, gitEnv, gitResult } from "../git"
 import { COMMITLINT_CONFIG_FILES } from "../repo/conventions"
 import { gitPath } from "../tree"
@@ -19,7 +19,6 @@ const HISTORY_SAMPLE = 100
 const MIN_TARGET_SUBJECTS = 20
 const TARGET_PERCENTILE = 0.9
 const MIN_CONVENTIONAL_SUBJECTS = 10
-const COMMITLINT_OUTPUT_LINES = 40
 const COMMITLINT_BIN = "node_modules/.bin/commitlint"
 const HUSKY_HOOK = ".husky/commit-msg"
 const SQUASH_MERGE_SUFFIX = / \(#\d+\)$/
@@ -134,7 +133,7 @@ export async function commitlint(
       timeoutMs: DEFAULT_GIT_TIMEOUT_MS,
     })
     if (result.code === 0) return { status: "ran", hook, violations: [] }
-    const output = `${result.stdout}\n${result.stderr}`.trim().split("\n").slice(-COMMITLINT_OUTPUT_LINES).join("\n")
+    const output = outputTail(result)
     return {
       status: "ran",
       hook,

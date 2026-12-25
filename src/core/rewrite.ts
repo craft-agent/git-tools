@@ -15,6 +15,8 @@ import { z } from "zod"
 import { isToolError, ToolError } from "./errors"
 import { forcePushProtection, githubRepo, type ForcePushProtection } from "./gh"
 import { git, gitResult } from "./git"
+import { REMOTE_REFS_PREFIX } from "./refs"
+import { remoteNames } from "./remotes"
 import { forkDetails, layersAbove, readStack, stackBranches, topBranch, type ForkDetails, type Stack } from "./stack"
 import { currentBranch, defaultBranchRef, isAncestor } from "./tree"
 
@@ -25,9 +27,6 @@ const SHORT_SHA_LENGTH = 12
 
 /** How many other branches a `shared` refusal names. */
 const MAX_NAMED_BRANCHES = 5
-
-/** Where git keeps the remote-tracking branches. */
-export const REMOTE_REFS_PREFIX = "refs/remotes/"
 
 const REWRITE_RULES = ["detached", "default_branch", "merged", "shared", "protected", "layers_above"] as const
 
@@ -78,14 +77,6 @@ export async function resolveCommit(root: string, rev: string, signal?: AbortSig
     throw new ToolError("not_found", `${rev} is not a commit in this clone; fetch it, or name another commit.`)
   }
   return resolved.stdout.trim()
-}
-
-async function remoteNames(root: string, signal?: AbortSignal): Promise<string[]> {
-  const out = await git(["remote"], { cwd: root, signal })
-  return out
-    .split("\n")
-    .map((name) => name.trim())
-    .filter(Boolean)
 }
 
 /** Splits `<remote>/<name>` against the known remotes: a remote name holds no slash, a branch name may. */

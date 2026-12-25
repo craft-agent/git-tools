@@ -1,7 +1,8 @@
 import { lstat } from "node:fs/promises"
 import { ToolError } from "../errors"
 import { gitResult } from "../git"
-import { LOCAL_BRANCH_PREFIX, listWorktrees } from "../worktrees"
+import { LOCAL_BRANCH_PREFIX } from "../refs"
+import { listWorktrees } from "../worktrees"
 import { repositoryName, worktreePath } from "./layout"
 
 /** The remote a new branch is cut from and fetched out of. */

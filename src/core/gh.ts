@@ -1,7 +1,8 @@
 import { z } from "zod"
 import { ToolError, type ErrorCode } from "./errors"
-import { exec, type ExecResult } from "./exec"
+import { exec, isSpawnNotFound, type ExecResult } from "./exec"
 import { passedEnv } from "./git"
+import { LOCAL_BRANCH_PREFIX } from "./refs"
 
 /** The time limit of the force-push protection read; an approval prompt's describe has 10 s and runs the rewrite rule. */
 export const PROTECTION_READ_TIMEOUT_MS = 8_000
@@ -98,10 +99,6 @@ export function ghEnv(): Record<string, string> {
 export function githubRepo(url: string): GithubRepo | null {
   const match = GITHUB_URL_PATTERN.exec(url.trim())
   return match ? { owner: match[1]!, name: match[2]! } : null
-}
-
-function isSpawnNotFound(error: unknown): boolean {
-  return error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT"
 }
 
 function trimmed(text: string): string {
@@ -208,7 +205,7 @@ export async function forcePushProtection(
 ): Promise<ForcePushProtection> {
   const data = await ghGraphql<unknown>(
     PROTECTION_QUERY,
-    { owner: repo.owner, name: repo.name, ref: `refs/heads/${branch}` },
+    { owner: repo.owner, name: repo.name, ref: `${LOCAL_BRANCH_PREFIX}${branch}` },
     { ...options, timeoutMs: PROTECTION_READ_TIMEOUT_MS },
   )
   const reply = protectionReplySchema.safeParse(data)

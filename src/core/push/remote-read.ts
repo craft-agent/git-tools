@@ -1,13 +1,12 @@
 import { ToolError, isToolError } from "../errors"
 import { git, gitResult } from "../git"
-import { REMOTE_REFS_PREFIX } from "../rewrite"
-import { HEADS_REF } from "../stack"
+import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
 
 /** How long the read of the remote may take. */
 export const LS_REMOTE_TIMEOUT_MS = 30_000
 
 /** The line `git ls-remote --symref` prints for the branch the remote's `HEAD` names. */
-const HEAD_SYMREF_PATTERN = new RegExp(`^ref: ${HEADS_REF}/(.+)\\tHEAD$`)
+const HEAD_SYMREF_PATTERN = new RegExp(`^ref: ${LOCAL_BRANCH_PREFIX}(.+)\\tHEAD$`)
 
 /** What the remote holds now. */
 export type RemoteHeads = {
@@ -41,11 +40,14 @@ export async function readRemote(
 ): Promise<RemoteHeads> {
   let output: string
   try {
-    output = await git(["ls-remote", "--symref", remote, "HEAD", ...branches.map((name) => `${HEADS_REF}/${name}`)], {
-      cwd: root,
-      signal,
-      timeoutMs: LS_REMOTE_TIMEOUT_MS,
-    })
+    output = await git(
+      ["ls-remote", "--symref", remote, "HEAD", ...branches.map((name) => `${LOCAL_BRANCH_PREFIX}${name}`)],
+      {
+        cwd: root,
+        signal,
+        timeoutMs: LS_REMOTE_TIMEOUT_MS,
+      },
+    )
   } catch (error) {
     if (!isToolError(error)) throw error
     throw new ToolError(error.code, `Could not read ${remote}: ${error.message}`, { cause: error })
@@ -61,7 +63,7 @@ export async function readRemote(
       continue
     }
     const [sha = "", ref = ""] = line.split("\t")
-    const name = ref.startsWith(`${HEADS_REF}/`) ? ref.slice(HEADS_REF.length + 1) : undefined
+    const name = ref.startsWith(LOCAL_BRANCH_PREFIX) ? ref.slice(LOCAL_BRANCH_PREFIX.length) : undefined
     // A pattern also matches the tail of a longer ref name; only the exact branch counts.
     if (name !== undefined && asked.has(name)) heads.set(name, sha)
   }

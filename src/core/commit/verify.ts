@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { isAbsolute, join } from "node:path"
 import { z } from "zod"
 import { ToolError } from "../errors"
-import { exec, type ExecResult } from "../exec"
+import { exec, OUTPUT_TAIL_LINES, outputTail, type ExecResult } from "../exec"
 import { git, gitEnv, gitResult } from "../git"
 import { commitsFact } from "../git-facts"
 import { currentBranch, resolveCommit, shortSha } from "../rewrite"
@@ -12,8 +12,6 @@ import { defaultBranchRef, workingTree } from "../tree"
 
 /** The most commits one call checks. */
 const COMMITS_MAX = 30
-/** How many trailing lines of a failed run's output the result carries. */
-const OUTPUT_TAIL_LINES = 40
 const TIMEOUT_DEFAULT_SEC = 600
 const TIMEOUT_MAX_SEC = 3600
 const TEMP_DIR_PREFIX = "commit-verify-"
@@ -82,12 +80,11 @@ type RunOutcome = Pick<z.output<z.ZodObject<typeof runFields>>, "ok" | "exit_cod
 
 function outcome(result: ExecResult): RunOutcome {
   if (result.code === 0 && !result.timedOut) return { ok: true }
-  const tail = `${result.stdout}\n${result.stderr}`.trim().split("\n").slice(-OUTPUT_TAIL_LINES).join("\n")
   return {
     ok: false,
     exit_code: result.code,
     ...(result.timedOut ? { timed_out: true } : {}),
-    output: tail,
+    output: outputTail(result),
   }
 }
 

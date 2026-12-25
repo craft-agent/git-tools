@@ -1,4 +1,5 @@
 import { git } from "./git"
+import { LOCAL_BRANCH_PREFIX } from "./refs"
 
 const WORKTREE_PREFIX = "worktree "
 const HEAD_PREFIX = "HEAD "
@@ -11,9 +12,6 @@ const BLOCK_SEPARATOR = /\r?\n\s*\r?\n/
 const LINE_SEPARATOR = /\r?\n/
 /** The id git prints for an unborn HEAD: all zeros, as long as the repository's object format makes an id. */
 const NULL_ID = /^0+$/
-
-/** The ref prefix of a local branch, which `git worktree list` prints in full. */
-export const LOCAL_BRANCH_PREFIX = "refs/heads/"
 
 /** One worktree of a repository, as `git worktree list --porcelain` describes it. */
 export type ListedWorktree = {

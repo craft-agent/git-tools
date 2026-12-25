@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { exec } from "./exec"
+import { exec, isSpawnNotFound, outputTail } from "./exec"
 
 const ENV = { PATH: process.env.PATH ?? "" }
 
@@ -118,5 +118,41 @@ describe("exec", () => {
     const result = await exec(["node", "-e", script], { env: ENV })
     expect(result).toEqual({ code: 0, stdout: "hi", stderr: "" })
     expect(Date.now() - started).toBeLessThan(2500)
+  })
+})
+
+describe("outputTail", () => {
+  const numbered = Array.from({ length: 50 }, (_, index) => `line ${index + 1}`)
+
+  test("joins stdout then stderr and trims", () => {
+    expect(outputTail({ stdout: "\n  out", stderr: "err\n\n" })).toBe("out\nerr")
+  })
+
+  test("keeps the last 40 lines by default", () => {
+    expect(outputTail({ stdout: numbered.join("\n"), stderr: "" })).toBe(numbered.slice(10).join("\n"))
+  })
+
+  test("keeps the given number of lines", () => {
+    expect(outputTail({ stdout: "one\ntwo", stderr: "three\n" }, 2)).toBe("two\nthree")
+  })
+
+  test("is empty for no output", () => {
+    expect(outputTail({ stdout: "", stderr: "" })).toBe("")
+  })
+})
+
+describe("isSpawnNotFound", () => {
+  test("is true for a program that does not exist", async () => {
+    const error = await exec(["definitely-not-a-program"], { env: ENV }).catch((e: unknown) => e)
+    expect(isSpawnNotFound(error)).toBe(true)
+  })
+
+  test("is false for another error code", () => {
+    expect(isSpawnNotFound(Object.assign(new Error("denied"), { code: "EACCES" }))).toBe(false)
+  })
+
+  test("is false for what is not an error", () => {
+    expect(isSpawnNotFound({ code: "ENOENT" })).toBe(false)
+    expect(isSpawnNotFound(undefined)).toBe(false)
   })
 })

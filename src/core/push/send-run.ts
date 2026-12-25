@@ -1,8 +1,8 @@
-import { isExecutableFile, lastLines } from "../commit/commit-run"
+import { isExecutableFile } from "../commit/commit-run"
 import { isToolError, ToolError } from "../errors"
-import type { ExecResult } from "../exec"
+import { outputTail, type ExecResult } from "../exec"
 import { gitResult } from "../git"
-import { HEADS_REF } from "../stack"
+import { LOCAL_BRANCH_PREFIX } from "../refs"
 import { gitPath } from "../tree"
 import { readRemote } from "./remote-read"
 import type { PreviewBranch } from "./schema"
@@ -32,10 +32,6 @@ function parseRefStatuses(stdout: string): RefStatus[] {
   })
 }
 
-function outputOf(result: Pick<ExecResult, "stdout" | "stderr">): string {
-  return lastLines(`${result.stdout}\n${result.stderr}`)
-}
-
 /** Whether a pre-push hook would run here, wherever `core.hooksPath` puts the hooks. */
 async function hasPrePushHook(root: string): Promise<boolean> {
   return isExecutableFile(await gitPath(root, `hooks/${PRE_PUSH_HOOK}`))
@@ -52,12 +48,12 @@ async function pushFailure(root: string, result: ExecResult): Promise<ToolError>
   const rejected = statuses.filter((status) => status.flag === REJECTED_FLAG)
   const moved = rejected.filter((status) => MOVED_REASONS.some((reason) => status.summary.includes(`(${reason})`)))
   if (moved.length > 0) {
-    const refs = moved.map((status) => status.to.slice(HEADS_REF.length + 1)).join(", ")
+    const refs = moved.map((status) => status.to.slice(LOCAL_BRANCH_PREFIX.length)).join(", ")
     return new ToolError("stale", `The remote moved under the push (${refs}); nothing was pushed. Preview again.`, {
       details: { rejected: rejected.map(({ to, summary }) => ({ ref: to, summary })) },
     })
   }
-  const output = outputOf(result)
+  const output = outputTail(result)
   if (statuses.length === 0 && result.code === 1 && (await hasPrePushHook(root))) {
     return new ToolError(
       "check_failed",
@@ -81,13 +77,13 @@ export async function runPush(root: string, request: SendRequest, signal?: Abort
     "--porcelain",
     "--no-follow-tags",
     "--recurse-submodules=no",
-    ...branches.map(({ branch, expect }) => `--force-with-lease=${HEADS_REF}/${branch}:${expect ?? ""}`),
+    ...branches.map(({ branch, expect }) => `--force-with-lease=${LOCAL_BRANCH_PREFIX}${branch}:${expect ?? ""}`),
     remote,
-    ...branches.map(({ branch, sha }) => `${sha}:${HEADS_REF}/${branch}`),
+    ...branches.map(({ branch, sha }) => `${sha}:${LOCAL_BRANCH_PREFIX}${branch}`),
   ]
   const result = await gitResult(args, { cwd: root, signal, timeoutMs: PUSH_TIMEOUT_MS })
   if (result.code !== 0) throw await pushFailure(root, result)
-  return outputOf(result)
+  return outputTail(result)
 }
 
 /** Sets the upstream of a branch just created on the remote when it has none; a failure is a warning, since the push happened. */

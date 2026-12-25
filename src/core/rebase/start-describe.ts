@@ -1,11 +1,9 @@
 import { commitsFact, forcePushFact } from "../git-facts"
+import { isFullCommitId } from "../refs"
 import { shortSha } from "../rewrite"
 import type { CallDescription, CallFact } from "../tool"
 import { layersFact } from "./rebase-describe"
 import type { StartPlan } from "./start-plan"
-
-/** A commit id written out in full, which the headline shortens. */
-const FULL_SHA_PATTERN = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i
 
 /**
  * What a call of `git_rebase_start` will do, for the person approving it: the
@@ -25,7 +23,8 @@ export function startDescription(plan: StartPlan): CallDescription {
     facts.push({ label: "Fixups", value: { text: "{fixups} to fold", values: { fixups: plan.fixups } } })
   }
 
-  const onto = plan.ontoRef !== null && FULL_SHA_PATTERN.test(plan.ontoRef) ? shortSha(plan.ontoRef) : plan.ontoRef
+  const onto =
+    plan.ontoRef !== null && isFullCommitId(plan.ontoRef, { anyCase: true }) ? shortSha(plan.ontoRef) : plan.ontoRef
   return {
     headline:
       onto === null

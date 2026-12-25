@@ -1,9 +1,9 @@
-import { AUTOSQUASH_PATTERN } from "../commit/message-rules"
 import { ToolError } from "../errors"
-import { git, gitResult, requireGitVersion } from "../git"
+import { gitResult, requireGitVersion } from "../git"
+import { AUTOSQUASH_PATTERN, commitLines, type CommitLine } from "../history"
 import { checkRewrite, currentBranch, isAncestor, resolveCommit, type RewriteCheck } from "../rewrite"
 import { readStack, stackBranches, topBranch, type Stack } from "../stack"
-import { defaultBranchRef, operationInProgress } from "../tree"
+import { defaultBranchRef, operationInProgress, trackedChanges } from "../tree"
 import type { LayerTip } from "./rebase-state"
 import { otherWorktrees } from "./stack-read"
 
@@ -12,9 +12,6 @@ const UPDATE_REFS_GIT_VERSION = "2.38.0"
 
 /** The arguments of `git_rebase_start`. */
 export type StartArgs = { onto?: string; keep_base?: boolean; after?: string; top?: string }
-
-/** A commit of the range a rebase replays. */
-export type RangeCommit = { sha: string; subject: string }
 
 /** What a call of `git_rebase_start` will do, worked out from the repository without writing to it. */
 export type StartPlan = {
@@ -35,7 +32,7 @@ export type StartPlan = {
   /** The `after` branch, when given. */
   after: string | undefined
   /** The commits replayed, oldest first. */
-  range: RangeCommit[]
+  range: CommitLine[]
   /** How many commits of the range are fixup!, squash! or amend! commits. */
   fixups: number
   /** True when there is nothing to rebase or fold. */
@@ -64,8 +61,7 @@ async function requireStartable(root: string, args: StartArgs, signal?: AbortSig
   }
   const branch = await currentBranch(root, signal)
   if (!branch) throw invalid("HEAD is detached; check out a branch of the stack.")
-  const tracked = await git(["status", "--porcelain", "--untracked-files=no"], { cwd: root, signal })
-  if (tracked.trim() !== "") {
+  if ((await trackedChanges(root, signal)).length > 0) {
     throw new ToolError("dirty_tree", "There are uncommitted changes; commit or stash them before rebasing.")
   }
   return branch
@@ -111,25 +107,6 @@ async function requireNotCheckedOut(root: string, branches: string[], signal?: A
   }
 }
 
-async function replayedRange(
-  root: string,
-  upstream: string,
-  tip: string,
-  signal?: AbortSignal,
-): Promise<RangeCommit[]> {
-  const out = await git(["log", "--reverse", "--topo-order", "--format=%H%x00%s", `${upstream}..${tip}`], {
-    cwd: root,
-    signal,
-  })
-  return out
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => {
-      const [sha = "", subject = ""] = line.split("\0")
-      return { sha, subject }
-    })
-}
-
 /**
  * Checks the call and works out what it would do: the stack, what it goes onto
  * and replays, and whether the rewrite rule allows it. It writes nothing; with
@@ -171,7 +148,7 @@ export async function planRebase(
   const mergeBase = forkPoint.stdout.trim()
   const upstream = afterIndex < 0 ? mergeBase : stack.layers[afterIndex]!.tip
 
-  const range = await replayedRange(root, upstream, topLayer.tip, signal)
+  const range = await commitLines(root, [`${upstream}..${topLayer.tip}`], signal)
   const fixups = range.filter(({ subject }) => AUTOSQUASH_PATTERN.test(subject)).length
   const upToDate = fixups === 0 && (keepBase || (mergeBase === ontoSha && upstream === mergeBase))
 
