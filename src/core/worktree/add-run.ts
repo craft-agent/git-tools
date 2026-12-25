@@ -3,8 +3,7 @@ import { dirname } from "node:path"
 import { isToolError, ToolError } from "../errors"
 import { git, gitResult } from "../git"
 import { realpathOrSelf } from "../paths"
-import { readRemote } from "../push/remote-read"
-import { REMOTE_REFS_PREFIX } from "../refs"
+import { readRemote, recordedDefault } from "../remotes"
 import { hasOrigin, ORIGIN_REMOTE, type AddPlan, type AddRequest } from "./add-plan"
 import type { AddedWorktree } from "./add-schema"
 import { WORKTREE_ROOT_OPTION } from "./layout"
@@ -36,15 +35,6 @@ async function resolveCommit(root: string, ref: string, signal?: AbortSignal): P
   return result.code === 0 ? result.stdout.trim() : null
 }
 
-/** The default branch this repository recorded for `origin` (`origin/main`), or null when it recorded none. */
-async function recordedDefault(root: string, signal?: AbortSignal): Promise<string | null> {
-  const head = await gitResult(["symbolic-ref", "--quiet", "--short", `${REMOTE_REFS_PREFIX}${ORIGIN_REMOTE}/HEAD`], {
-    cwd: root,
-    signal,
-  })
-  return head.code === 0 ? head.stdout.trim() || null : null
-}
-
 /** The default branch `origin` names now (`main`), or null when the remote cannot be read. */
 async function liveDefault(root: string, signal?: AbortSignal): Promise<string | null> {
   try {
@@ -61,7 +51,7 @@ async function liveDefault(root: string, signal?: AbortSignal): Promise<string |
  * `origin/master`; the first that resolves wins.
  */
 export async function originDefault(root: string, signal?: AbortSignal): Promise<Base | null> {
-  const recorded = await recordedDefault(root, signal)
+  const recorded = await recordedDefault(root, ORIGIN_REMOTE, signal)
   const named = recorded === null ? await liveDefault(root, signal) : null
   const refs = [
     recorded,
