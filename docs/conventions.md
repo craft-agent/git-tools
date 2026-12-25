@@ -821,6 +821,12 @@ bullet says:
 - **The locale is not forced.** Tools parse only porcelain and plumbing
   formats, so git's messages and hook output reach the person in their own
   language.
+- **`git log` and `git show` run with `log.showSignature` off.** With it on,
+  git prints the signature check on stdout before each signed commit, even
+  with `--format`, and a tool would read that line as part of the answer
+  ([#119](https://github.com/craft-agent/git-tools/issues/119)). The runner
+  turns it off for these two only: they run no hooks, while a setting passed
+  to a commit or a push would reach the person's hooks.
 - **A time limit** of 120 s by default, and a stopped call has its child
   killed (`SIGTERM`, then `SIGKILL` after two seconds). Checking each commit
   takes the caller's limit.

@@ -81,6 +81,9 @@ const FORCED_ENV: Record<string, string> = {
   NO_COLOR: "1",
 }
 
+/** The commands that print a signature check into their output when `log.showSignature` is on. */
+const SIGNATURE_PRINTING_COMMANDS = new Set(["log", "show"])
+
 /** The variables of `GIT_PASSED_ENV` that are set in `process.env` now. */
 export function passedEnv(): Record<string, string> {
   const env: Record<string, string> = {}
@@ -143,6 +146,16 @@ function subcommand(args: string[]): string {
     }
   }
   return args[0] ?? "command"
+}
+
+/**
+ * The settings put before `args`. Git hands them on to whatever the command
+ * starts, hooks included, so each goes only to the calls that need it.
+ */
+function runnerSettings(args: string[], hooks: boolean | undefined): string[] {
+  const settings = hooks === false ? ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"] : []
+  if (SIGNATURE_PRINTING_COMMANDS.has(subcommand(args))) settings.push("-c", "log.showSignature=false")
+  return settings
 }
 
 function stoppedError(args: string[], result: ExecResult, timeoutMs: number): ToolError | undefined {
@@ -233,7 +246,8 @@ export function classifyGitFailure(args: string[], result: Pick<ExecResult, "cod
 /**
  * Runs a git command and returns its result without throwing on non-zero exit codes.
  * Checks the working directory first, verifies git is available, and enforces
- * time limits.
+ * time limits. `log` and `show` run with `log.showSignature` off, so their
+ * output holds only what the arguments ask for.
  */
 export async function gitResult(args: string[], options: GitOptions): Promise<ExecResult> {
   let stats: Stats
@@ -253,10 +267,9 @@ export async function gitResult(args: string[], options: GitOptions): Promise<Ex
   await ensureGit(options.signal)
 
   const timeoutMs = options.timeoutMs ?? DEFAULT_GIT_TIMEOUT_MS
-  const prefix = options.hooks === false ? ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"] : []
   let result: ExecResult
   try {
-    result = await exec(["git", ...prefix, ...args], {
+    result = await exec(["git", ...runnerSettings(args, options.hooks), ...args], {
       cwd: options.cwd,
       env: gitEnv(),
       stdin: options.stdin,
