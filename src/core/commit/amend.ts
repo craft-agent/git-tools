@@ -2,6 +2,7 @@ import { z } from "zod"
 import { ToolError } from "../errors"
 import { git, gitResult } from "../git"
 import { branchFact, filesFact, forcePushFact, linesFact } from "../git-facts"
+import { findCommit } from "../refs"
 import { checkRewrite, currentBranch, needsForcePush, needsForcePushAfterAmend, shortSha } from "../rewrite"
 import { type CallDescription, type CallFact, defineTool, type ToolContext } from "../tool"
 import { workingTree } from "../tree"
@@ -37,9 +38,9 @@ const output = commitOutput.extend({
 
 /** The commit HEAD names, or `not_found` while the branch has no commit yet. */
 async function resolveHead(root: string, signal: AbortSignal | undefined): Promise<string> {
-  const head = await gitResult(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], { cwd: root, signal })
-  if (head.code !== 0) throw new ToolError("not_found", "There is no commit to amend yet.")
-  return head.stdout.trim()
+  const head = await findCommit(root, "HEAD", signal)
+  if (head === null) throw new ToolError("not_found", "There is no commit to amend yet.")
+  return head
 }
 
 async function hasStagedChanges(root: string, signal: AbortSignal | undefined): Promise<boolean> {

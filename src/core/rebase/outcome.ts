@@ -2,7 +2,7 @@ import { readConflictMap } from "../conflicts"
 import { outputTail, type ExecResult } from "../exec"
 import { classifyGitFailure, git, gitResult } from "../git"
 import { AUTOSQUASH_PATTERN } from "../history"
-import { LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
+import { findCommit, LOCAL_BRANCH_PREFIX, REMOTE_REFS_PREFIX } from "../refs"
 import { ownRemoteRefs, shortSha } from "../rewrite"
 import { currentBranch, isAncestor, operationInProgress } from "../tree"
 import type { RebaseOutcome, StoppedCommit } from "./outcome-schema"
@@ -81,11 +81,8 @@ function nextStep(reason: NonNullable<RebaseOutcome["paused"]>["reason"], unreso
 async function layersNow(root: string, before: LayerTip[], signal?: AbortSignal): Promise<RebaseOutcome["layers"]> {
   const layers: RebaseOutcome["layers"] = []
   for (const { branch, sha } of before) {
-    const now = await gitResult(["rev-parse", "--verify", "--quiet", `${LOCAL_BRANCH_PREFIX}${branch}^{commit}`], {
-      cwd: root,
-      signal,
-    })
-    if (now.code === 0) layers.push({ branch, before: shortSha(sha), after: shortSha(now.stdout.trim()) })
+    const now = await findCommit(root, `${LOCAL_BRANCH_PREFIX}${branch}`, signal)
+    if (now !== null) layers.push({ branch, before: shortSha(sha), after: shortSha(now) })
   }
   return layers
 }

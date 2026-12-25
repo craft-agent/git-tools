@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 import { ToolError } from "./errors"
 import { git, gitResult, repositoryRoot } from "./git"
 import { isWithin } from "./paths"
+import { findCommit } from "./refs"
 import { recordedDefault } from "./remotes"
 import type { ToolContext } from "./tool"
 
@@ -82,11 +83,7 @@ export async function defaultBranchRef(root: string, signal?: AbortSignal): Prom
   const recorded = await recordedDefault(root, "origin", signal)
   if (recorded !== null) return recorded
   for (const ref of ["origin/main", "origin/master"]) {
-    const check = await gitResult(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], {
-      cwd: root,
-      signal,
-    })
-    if (check.code === 0) {
+    if ((await findCommit(root, ref, signal)) !== null) {
       return ref
     }
   }

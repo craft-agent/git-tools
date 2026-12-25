@@ -1,5 +1,5 @@
-import { git, gitResult } from "../git"
-import { REMOTE_REFS_PREFIX } from "../refs"
+import { git } from "../git"
+import { findCommit, REMOTE_REFS_PREFIX } from "../refs"
 import { isAncestor, trackedChanges } from "../tree"
 import type { BranchState } from "./branch-state"
 import type { SelectedBranch } from "./select"
@@ -19,14 +19,11 @@ async function behindWarning(
 ): Promise<string[]> {
   if (defaultBranch === null) return []
   const ref = `${remote}/${defaultBranch}`
-  const known = await gitResult(["rev-parse", "--verify", "--quiet", `${REMOTE_REFS_PREFIX}${ref}^{commit}`], {
-    cwd: root,
-    signal,
-  })
-  if (known.code !== 0) return []
+  const known = await findCommit(root, `${REMOTE_REFS_PREFIX}${ref}`, signal)
+  if (known === null) return []
   const behind: string[] = []
   for (const { branch, sha } of pushed) {
-    if (!(await isAncestor(root, known.stdout.trim(), sha, signal))) behind.push(branch)
+    if (!(await isAncestor(root, known, sha, signal))) behind.push(branch)
   }
   if (behind.length === 0) return []
   return [

@@ -28,3 +28,15 @@ export async function isBranchName(root: string, name: string, signal?: AbortSig
   const checked = await gitResult(["check-ref-format", "--branch", name], { cwd: root, signal })
   return checked.code === 0 && checked.stdout.trim() === name
 }
+
+/**
+ * The full id of the commit `ref` names (for an annotated tag, the commit it
+ * points at), or null when it names none here.
+ */
+export async function findCommit(root: string, ref: string, signal?: AbortSignal): Promise<string | null> {
+  const found = await gitResult(["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`], {
+    cwd: root,
+    signal,
+  })
+  return found.code === 0 ? found.stdout.trim() : null
+}

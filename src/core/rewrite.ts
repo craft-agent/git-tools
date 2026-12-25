@@ -15,7 +15,7 @@ import { z } from "zod"
 import { isToolError, ToolError } from "./errors"
 import { forcePushProtection, githubRepo, type ForcePushProtection } from "./gh"
 import { git, gitResult } from "./git"
-import { REMOTE_REFS_PREFIX } from "./refs"
+import { findCommit, REMOTE_REFS_PREFIX } from "./refs"
 import { remoteNames } from "./remotes"
 import { forkDetails, layersAbove, readStack, stackBranches, topBranch, type ForkDetails, type Stack } from "./stack"
 import { currentBranch, defaultBranchRef, isAncestor } from "./tree"
@@ -69,14 +69,11 @@ export function shortSha(sha: string): string {
 
 /** The full id of the commit `rev` names; `not_found` when it names none. */
 export async function resolveCommit(root: string, rev: string, signal?: AbortSignal): Promise<string> {
-  const resolved = await gitResult(["rev-parse", "--verify", "--quiet", "--end-of-options", `${rev}^{commit}`], {
-    cwd: root,
-    signal,
-  })
-  if (resolved.code !== 0) {
+  const sha = await findCommit(root, rev, signal)
+  if (sha === null) {
     throw new ToolError("not_found", `${rev} is not a commit in this clone; fetch it, or name another commit.`)
   }
-  return resolved.stdout.trim()
+  return sha
 }
 
 /** Splits `<remote>/<name>` against the known remotes: a remote name holds no slash, a branch name may. */
@@ -106,14 +103,8 @@ export async function ownRemoteRefs(root: string, branch: string, signal?: Abort
 
   const existing: RemoteRef[] = []
   for (const candidate of candidates.values()) {
-    const found = await gitResult(
-      ["rev-parse", "--verify", "--quiet", `${REMOTE_REFS_PREFIX}${candidate.ref}^{commit}`],
-      {
-        cwd: root,
-        signal,
-      },
-    )
-    if (found.code === 0) existing.push(candidate)
+    const sha = await findCommit(root, `${REMOTE_REFS_PREFIX}${candidate.ref}`, signal)
+    if (sha !== null) existing.push(candidate)
   }
   return existing
 }

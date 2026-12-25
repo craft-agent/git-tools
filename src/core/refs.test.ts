@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { tempRepo, type TempRepo } from "../testing/git-repo"
-import { isBranchName, isFullCommitId } from "./refs"
+import { findCommit, isBranchName, isFullCommitId } from "./refs"
 
 const SHA1 = "0123456789abcdef".repeat(3).slice(0, 40)
 const SHA256 = "0123456789abcdef".repeat(4)
@@ -63,5 +63,35 @@ describe("isBranchName", () => {
     const repo = await fixture()
     await repo.git(["checkout", "-b", "topic"])
     expect(await isBranchName(repo.dir, "@{-1}")).toBe(false)
+  })
+})
+
+describe("findCommit", () => {
+  test("gives the full id for a full ref, a short id and HEAD", async () => {
+    const repo = await fixture()
+    const head = (await repo.git(["rev-parse", "HEAD"])).trim()
+    for (const ref of ["refs/heads/main", head.slice(0, 7), "HEAD"]) {
+      expect(await findCommit(repo.dir, ref)).toBe(head)
+    }
+  })
+
+  test("gives the commit of an annotated tag, not the tag object", async () => {
+    const repo = await fixture()
+    await repo.git(["tag", "-a", "v1", "-m", "v1"])
+    const commit = await findCommit(repo.dir, "v1")
+    expect(commit).toBe((await repo.git(["rev-parse", "HEAD"])).trim())
+    expect((await repo.git(["rev-parse", "v1"])).trim()).not.toBe(commit!)
+  })
+
+  test("is null for what names no commit", async () => {
+    const repo = await fixture()
+    for (const ref of ["refs/heads/missing", "HEAD^{tree}", "--all"]) {
+      expect(await findCommit(repo.dir, ref)).toBe(null)
+    }
+  })
+
+  test("is null for HEAD in a repository without a commit", async () => {
+    const repo = await fixture({ initialCommit: false })
+    expect(await findCommit(repo.dir, "HEAD")).toBe(null)
   })
 })
