@@ -1,4 +1,4 @@
-import { ToolError } from "../errors"
+import { ToolError, isToolError } from "../errors"
 import { gitResult, requireGitVersion } from "../git"
 import { AUTOSQUASH_PATTERN, commitLines, type CommitLine } from "../history"
 import { checkRewrite, currentBranch, isAncestor, resolveCommit, type RewriteCheck } from "../rewrite"
@@ -107,29 +107,15 @@ async function requireNotCheckedOut(root: string, branches: string[], signal?: A
   }
 }
 
-/**
- * Checks the call and works out what it would do: the stack, what it goes onto
- * and replays, and whether the rewrite rule allows it. It writes nothing; with
- * `fetch` it first fetches the remote default branch, for a call that names no
- * `onto`. A call that would fail throws the error it would fail with, so a
- * description made from the plan exists only for a call that can run.
- */
-export async function planRebase(
+/** The plan of a call that passed `requireStartable`, on the refs as they are now. */
+async function planStartable(
   root: string,
-  given: StartArgs,
-  options: { fetch: boolean; signal?: AbortSignal },
+  args: StartArgs,
+  startBranch: string,
+  warnings: string[],
+  signal?: AbortSignal,
 ): Promise<StartPlan> {
-  const { signal } = options
-  const args: StartArgs = {
-    ...given,
-    onto: given.onto?.trim() || undefined,
-    after: given.after?.trim() || undefined,
-    top: given.top?.trim() || undefined,
-  }
-  const startBranch = await requireStartable(root, args, signal)
   const keepBase = args.keep_base === true
-  const warnings = options.fetch && args.onto === undefined && !keepBase ? await fetchDefault(root, signal) : []
-
   const stack = await readStack(root, { top: args.top, signal })
   if (!stack) {
     throw new ToolError(
@@ -198,5 +184,41 @@ export async function planRebase(
     rule,
     updateRefs,
     warnings,
+  }
+}
+
+/**
+ * Checks the call and works out what it would do: the stack, what it goes onto
+ * and replays, and whether the rewrite rule allows it. It writes nothing; with
+ * `fetch` it first fetches the remote default branch, for a call that names
+ * neither `onto` nor `keep_base`. A call that would fail throws the error it
+ * would fail with, so a description made from the plan exists only for a call
+ * that can run. Without `fetch`, a call that would fetch cannot tell that from
+ * stale refs: past the checks of the arguments and the working tree, it throws
+ * a plain `Error` with the `ToolError` as its cause.
+ */
+export async function planRebase(
+  root: string,
+  given: StartArgs,
+  options: { fetch: boolean; signal?: AbortSignal },
+): Promise<StartPlan> {
+  const { signal } = options
+  const args: StartArgs = {
+    ...given,
+    onto: given.onto?.trim() || undefined,
+    after: given.after?.trim() || undefined,
+    top: given.top?.trim() || undefined,
+  }
+  const startBranch = await requireStartable(root, args, signal)
+  const fetches = args.onto === undefined && args.keep_base !== true
+  const warnings = options.fetch && fetches ? await fetchDefault(root, signal) : []
+
+  try {
+    return await planStartable(root, args, startBranch, warnings, signal)
+  } catch (error) {
+    if (options.fetch || !fetches || !isToolError(error)) throw error
+    throw new Error("The plan rests on the default branch as of the last fetch, which the call fetches first.", {
+      cause: error,
+    })
   }
 }
