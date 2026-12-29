@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { type TempRepo, tempRepo } from "../../testing/git-repo"
-import { conflictingStack, layer, startStoppedRebase } from "../../testing/rebase-fixtures"
+import {
+  conflictingStack,
+  layer,
+  startDetachedRebase,
+  startExecStoppedRebase,
+  startStoppedRebase,
+} from "../../testing/rebase-fixtures"
 import { callDescription, templatePlaceholders } from "../describe"
 import { FACT_TRANSLATIONS } from "../facts"
 import { GIT_FACT_TRANSLATIONS } from "../git-facts"
@@ -43,14 +49,40 @@ async function startDescriptions() {
   return [await describeStart({}), await describeStart({ keep_base: true }), await describeStart({ after: "l1" })]
 }
 
-/** A stack stopped on a conflict, described continuing, skipping and aborting. */
+const describeResume = (repo: TempRepo, action: "continue" | "skip" | "abort") =>
+  callDescription(rebaseResume, { action }, { cwd: repo.dir })
+
+const describeEveryResume = async (repo: TempRepo) => [
+  await describeResume(repo, "continue"),
+  await describeResume(repo, "skip"),
+  await describeResume(repo, "abort"),
+]
+
+/** A stack stopped on a conflict, with a branch and with a detached HEAD, described for every action. */
 async function resumeDescriptions() {
   const repo = await fixture()
   await conflictingStack(repo)
   await startStoppedRebase(repo)
-  const describeResume = (action: "continue" | "skip" | "abort") =>
-    callDescription(rebaseResume, { action }, { cwd: repo.dir })
-  return [await describeResume("continue"), await describeResume("skip"), await describeResume("abort")]
+  const onBranch = await describeEveryResume(repo)
+
+  const detached = await fixture()
+  await conflictingStack(detached)
+  await startDetachedRebase(detached)
+  return [...onBranch, ...(await describeEveryResume(detached))]
+}
+
+/** A rebase stopped at a failing exec, with a branch and with a detached HEAD, described skipping. */
+async function execSkipDescriptions() {
+  const repo = await fixture()
+  await layer(repo, "feat")
+  await startExecStoppedRebase(repo)
+  const onBranch = await describeResume(repo, "skip")
+
+  const detached = await fixture()
+  await layer(detached, "feat")
+  await detached.git(["switch", "--detach"])
+  await startExecStoppedRebase(detached)
+  return [onBranch, await describeResume(detached, "skip")]
 }
 
 /** An unpushed branch of three commits, described cutting, adding a layer, and both. */
@@ -85,6 +117,7 @@ async function rebaseWords(): Promise<string[]> {
   const descriptionWords = [
     ...(await startDescriptions()),
     ...(await resumeDescriptions()),
+    ...(await execSkipDescriptions()),
     ...(await splitDescriptions()),
   ].flatMap(wordsOf)
   return [...new Set([...toolWords, ...descriptionWords.filter((word) => !SHARED_WORDS.has(word))])]

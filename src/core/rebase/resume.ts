@@ -9,7 +9,7 @@ import { filesFact } from "../git-facts"
 import { type CallDescription, type CallFact, type CallHeadline, defineTool, type ToolContext } from "../tool"
 import { operationInProgress, workingTree } from "../tree"
 import { REBASE_TIMEOUT_MS, rebaseOutcome, stoppedCommit, unmergedPaths } from "./outcome"
-import { rebaseOutcomeSchema, type RebaseOutcome } from "./outcome-schema"
+import { rebaseOutcomeSchema, type RebaseOutcome, type StoppedCommit } from "./outcome-schema"
 import { layersFact } from "./rebase-describe"
 import { readRebaseState, type RebaseState } from "./rebase-state"
 
@@ -73,6 +73,36 @@ async function revision(root: string, rev: string, signal?: AbortSignal): Promis
   return found.code === 0 ? found.stdout.trim() : ""
 }
 
+/** The headline of a skip; a rebase of a detached HEAD has no branch, and a stop such as a failing `exec` no commit. */
+function skipHeadline(branch: string | undefined, stopped: StoppedCommit | null): CallHeadline {
+  if (stopped === null) {
+    return branch === undefined
+      ? { text: "About to skip the step the rebase stopped at" }
+      : { text: "About to skip the step the rebase of {branch} stopped at", values: { branch } }
+  }
+  const commit = `${stopped.sha} ${stopped.subject}`
+  return branch === undefined
+    ? { text: "About to skip {commit} in the stopped rebase", values: { commit } }
+    : { text: "About to skip {commit} in the rebase of {branch}", values: { commit, branch } }
+}
+
+/** The headline of a resume, from what the stop leaves known. */
+function resumeHeadline(
+  action: Args["action"],
+  branch: string | undefined,
+  stopped: StoppedCommit | null,
+): CallHeadline {
+  if (action === "skip") return skipHeadline(branch, stopped)
+  if (action === "continue") {
+    return branch === undefined
+      ? { text: "About to continue the stopped rebase" }
+      : { text: "About to continue the rebase of {branch}", values: { branch } }
+  }
+  return branch === undefined
+    ? { text: "About to abort the stopped rebase" }
+    : { text: "About to abort the rebase of {branch}", values: { branch } }
+}
+
 /** Continues, skips or aborts the rebase that stopped. */
 export const rebaseResume = defineTool({
   id: "git_rebase_resume",
@@ -95,11 +125,7 @@ export const rebaseResume = defineTool({
     const root = await workingTree(ctx)
     const { signal } = ctx
     const state = await stoppedRebase(root, signal)
-    if (state === null) throw new ToolError("not_found", "The state of the rebase cannot be read.")
     const stopped = await stoppedCommit(root, signal)
-    if (args.action === "skip" && stopped === null) {
-      throw new ToolError("not_found", "No commit is being replayed, so there is none to skip.")
-    }
 
     const pins: Record<string, string> = {
       rebase_head: await revision(root, "REBASE_HEAD", signal),
@@ -111,19 +137,9 @@ export const rebaseResume = defineTool({
       pins.unmerged = files.digest
       if (files.resolved.length > 0) facts.push(filesFact(files.resolved.length))
     }
-    if (args.action === "abort") facts.push(layersFact(state.before.map((tip) => tip.branch)))
+    if (args.action === "abort" && state !== null) facts.push(layersFact(state.before.map((tip) => tip.branch)))
 
-    const branch = state.top
-    const headline: CallHeadline =
-      args.action === "skip"
-        ? {
-            text: "About to skip {commit} in the rebase of {branch}",
-            values: { commit: `${stopped!.sha} ${stopped!.subject}`, branch },
-          }
-        : args.action === "continue"
-          ? { text: "About to continue the rebase of {branch}", values: { branch } }
-          : { text: "About to abort the rebase of {branch}", values: { branch } }
-    return { headline, facts, pins }
+    return { headline: resumeHeadline(args.action, state?.top, stopped), facts, pins }
   },
   async execute(args: Args, ctx: ToolContext): Promise<RebaseOutcome> {
     const root = await workingTree(ctx)

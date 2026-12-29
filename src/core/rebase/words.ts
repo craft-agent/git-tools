@@ -17,6 +17,12 @@ export const REBASE_TRANSLATIONS: Translations = {
     "About to continue the rebase of {branch}": "{branch} の rebase を続行しようとしています",
     "About to skip {commit} in the rebase of {branch}": "{branch} の rebase で {commit} をスキップしようとしています",
     "About to abort the rebase of {branch}": "{branch} の rebase を中止しようとしています",
+    "About to continue the stopped rebase": "止まった rebase を続行しようとしています",
+    "About to abort the stopped rebase": "止まった rebase を中止しようとしています",
+    "About to skip {commit} in the stopped rebase": "止まった rebase で {commit} をスキップしようとしています",
+    "About to skip the step the rebase of {branch} stopped at":
+      "{branch} の rebase が止まったステップをスキップしようとしています",
+    "About to skip the step the rebase stopped at": "rebase が止まったステップをスキップしようとしています",
     "Cut the branch into layers": "ブランチをレイヤーに分割する",
     "About to cut the branch into layers": "ブランチをレイヤーに分割しようとしています",
     "About to cut {branch} into {layers} layers": "{branch} を {layers} 個のレイヤーに分割しようとしています",

@@ -6,7 +6,7 @@
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
-import { git } from "../core/git"
+import { git, gitResult } from "../core/git"
 import { rebaseStart } from "../core/rebase/start"
 import { invoke } from "../core/tool"
 import type { TempRepo } from "./git-repo"
@@ -53,6 +53,23 @@ export async function conflictingStack(repo: TempRepo): Promise<{ before: Record
   const before: Record<string, string> = {}
   for (const name of ["l1", "l2", "l3"]) before[name] = (await repo.git(["rev-parse", name])).trim()
   return { before }
+}
+
+/** Runs `git rebase` itself with `args`, and fails unless git stopped it. */
+async function stopGitRebase(repo: TempRepo, args: string[]): Promise<void> {
+  const run = await gitResult(["rebase", ...args], { cwd: repo.dir })
+  if (run.code === 0) throw new Error(`The fixture rebase did not stop: git rebase ${args.join(" ")}`)
+}
+
+/** Detaches HEAD and rebases it onto the fetched default branch, which stops `conflictingStack` on its conflict. */
+export async function startDetachedRebase(repo: TempRepo): Promise<void> {
+  await repo.git(["switch", "--detach"])
+  await stopGitRebase(repo, ["origin/main"])
+}
+
+/** Rebases onto `main` with an `exec` that fails after each commit, a stop with no commit being replayed. */
+export async function startExecStoppedRebase(repo: TempRepo): Promise<void> {
+  await stopGitRebase(repo, ["--exec", "false", "main"])
 }
 
 /** Starts the rebase of the whole stack onto the fetched default branch, which stops on a conflict. */

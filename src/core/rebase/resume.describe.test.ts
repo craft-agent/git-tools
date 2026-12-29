@@ -2,10 +2,18 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { type TempRepo, tempRepo } from "../../testing/git-repo"
-import { CONFLICT_FILE, conflictingStack, layer, startStoppedRebase } from "../../testing/rebase-fixtures"
+import {
+  CONFLICT_FILE,
+  conflictingStack,
+  layer,
+  startDetachedRebase,
+  startExecStoppedRebase,
+  startStoppedRebase,
+} from "../../testing/rebase-fixtures"
 import { callDescription } from "../describe"
 import { PIN_PATTERN } from "../pin"
 import { shortSha } from "../rewrite"
+import { invoke } from "../tool"
 import { rebaseResume } from "./resume"
 
 const repos: TempRepo[] = []
@@ -81,6 +89,59 @@ describe("git_rebase_resume description", () => {
 
     expect(description!.headline).toEqual({ text: "About to abort the rebase of {branch}", values: { branch: "l3" } })
     expect(description!.facts).toEqual([{ label: "Layers", value: "l1 → l2 → l3" }])
+  })
+
+  test("describes a rebase of a detached HEAD, which has no branch to name, and lets it be aborted", async () => {
+    const repo = await tempRepo()
+    repos.push(repo)
+    const { before } = await conflictingStack(repo)
+    await startDetachedRebase(repo)
+    const commit = `${shortSha(await rev(repo, "REBASE_HEAD"))} l2: change the readme`
+
+    const [proceed, skip, abort] = [
+      await describeResume(repo, "continue"),
+      await describeResume(repo, "skip"),
+      await describeResume(repo, "abort"),
+    ]
+
+    expect(proceed!.headline).toEqual({ text: "About to continue the stopped rebase" })
+    expect(skip!.headline).toEqual({ text: "About to skip {commit} in the stopped rebase", values: { commit } })
+    expect(abort!.headline).toEqual({ text: "About to abort the stopped rebase" })
+    expect(abort!.facts).toEqual([])
+
+    expect((await invoke(rebaseResume, { action: "abort" }, { cwd: repo.dir })).status).toBe("aborted")
+    expect(await rev(repo, "HEAD")).toBe(before.l3!)
+  })
+
+  test("describes a skip at a failing exec, where no commit is being replayed, and the skip goes on", async () => {
+    const repo = await tempRepo()
+    repos.push(repo)
+    await layer(repo, "feat", 2)
+    await startExecStoppedRebase(repo)
+    const stoppedAt = await rev(repo, "HEAD")
+
+    const description = await describeResume(repo, "skip")
+
+    expect(description!.headline).toEqual({
+      text: "About to skip the step the rebase of {branch} stopped at",
+      values: { branch: "feat" },
+    })
+    expect(description!.pins).toEqual({ rebase_head: "", head: stoppedAt })
+
+    expect((await invoke(rebaseResume, { action: "skip" }, { cwd: repo.dir })).status).toBe("paused")
+    expect(await rev(repo, "HEAD")).toBe(await rev(repo, "feat"))
+  })
+
+  test("describes a skip at a failing exec of a detached HEAD without a branch or a commit", async () => {
+    const repo = await tempRepo()
+    repos.push(repo)
+    await layer(repo, "feat", 2)
+    await repo.git(["switch", "--detach"])
+    await startExecStoppedRebase(repo)
+
+    expect((await describeResume(repo, "skip"))!.headline).toEqual({
+      text: "About to skip the step the rebase stopped at",
+    })
   })
 
   test("gives no description when no rebase is in progress, or a merge stands in the way", async () => {
