@@ -79,6 +79,7 @@ export const pushSend = defineTool({
     const root = await workingTree(ctx)
     return sendDescription(root, requestOf(args), args.accept_findings, ctx.signal)
   },
+  needsDescription: true,
   async execute(args: Args, ctx: ToolContext) {
     const root = await workingTree(ctx)
     const { signal } = ctx
