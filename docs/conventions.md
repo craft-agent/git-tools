@@ -822,6 +822,12 @@ changes a rule above, it says so. The discussion behind them is on
   too long for the prompt gives way to the intent, which says nothing of a
   force; the start of this fact then still does, unless the targets leave no
   room for a fact.
+- **A push and the removal of a worktree need their description** (see
+  "Write classes"). A push is given commit ids, which do not say that it
+  forces or how many commits leave, and a removal a directory, which does not
+  say which branch goes with it or that ignored files are lost. So
+  `git_push_send` and `git_worktree_remove` declare `needsDescription`: a
+  call git cannot describe is refused instead of being asked about.
 
 ### Results and errors of git operations
 
