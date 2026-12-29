@@ -851,6 +851,11 @@ changes a rule above, it says so. The discussion behind them is on
   A missing commit or branch is `not_found`. A pinned write whose state
   changed is `stale`, as is a push the remote moved under.
 
+- **No answer changes what these codes say, so a `describe` refuses a call
+  with them too** (see "Write classes"), all but two: `check_failed` tells
+  what a check of the call itself found, which nothing runs for a prompt, and
+  `git_error` says nothing about the call.
+
 ### Settings of git-tools
 
 Beside the settings above, two options of type `path`, read as the "Options"

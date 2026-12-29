@@ -27,6 +27,13 @@ const REFUSAL_CODES = [
   "not_found",
   "stale",
   "unauthenticated",
+  "not_a_repository",
+  "dirty_tree",
+  "operation_in_progress",
+  "rewrite_refused",
+  "push_refused",
+  "git_missing",
+  "git_too_old",
 ] as const satisfies readonly ErrorCode[]
 
 /** A value that JSON can carry. */
