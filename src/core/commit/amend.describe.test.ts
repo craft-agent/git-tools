@@ -120,6 +120,19 @@ describe("git_commit_amend description", () => {
     expect(labels(unmatched)).toEqual(["Push", "Change", "Branch", "Files", "Lines"])
   })
 
+  test("describes and rewords a HEAD whose message is empty", async () => {
+    const { repo } = await featureBranch()
+    await stage(repo, "b.txt", "b\n")
+    await repo.git(["commit", "--allow-empty-message", "-m", ""])
+    const args = { message: "feat: add b" }
+
+    const description = await describeAmend(repo, args)
+
+    expect(description!.facts[0]).toEqual({ label: "Change", value: { text: "message only" } })
+    await commitAmend.execute(args, { cwd: repo.dir })
+    expect(await repo.git(["log", "-1", "--format=%B"])).toBe("feat: add b\n\n")
+  })
+
   test("gives no description when the call would fail before it amends", async () => {
     const unborn = await fixture({ initialCommit: false })
     await stage(unborn, "a.txt", "a\n")
