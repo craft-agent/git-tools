@@ -1,4 +1,12 @@
-export { ToolError, isAbortError, isToolError, type ErrorCode, type ErrorDetails, type JsonValue } from "./errors"
+export {
+  ToolError,
+  isAbortError,
+  isRefusal,
+  isToolError,
+  type ErrorCode,
+  type ErrorDetails,
+  type JsonValue,
+} from "./errors"
 export { abortError, exec, type ExecOptions, type ExecResult } from "./exec"
 export {
   DEFAULT_GIT_TIMEOUT_MS,
