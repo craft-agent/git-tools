@@ -63,6 +63,7 @@ export const worktreeRemove = defineTool({
   async describe(args: Args, ctx: ToolContext) {
     return removeDescription(await planRemove(await requestOf(args, ctx)), ctx.signal)
   },
+  needsDescription: true,
   async execute(args: Args, ctx: ToolContext) {
     return removeWorktree(await requestOf(args, ctx))
   },
