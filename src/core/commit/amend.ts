@@ -8,6 +8,7 @@ import { type CallDescription, type CallFact, defineTool, type ToolContext } fro
 import { workingTree } from "../tree"
 import { acceptedFindingsFact, indexPins, stagedChanges } from "./commit-describe"
 import {
+  cleanMessage,
   commitCheckInput,
   commitOutput,
   messageLimits,
@@ -105,7 +106,7 @@ export const commitAmend = defineTool({
 
     const subject = (await git(["log", "-1", "--format=%s", amended], { cwd: root, signal })).trim()
     const message = await normalizeMessage(root, await amendMessage(root, args, amended, signal), signal)
-    const old = await normalizeMessage(root, await commitMessage(root, amended, signal), signal)
+    const old = await cleanMessage(root, await commitMessage(root, amended, signal), signal)
     const staged = await hasStagedChanges(root, signal)
     const branch = await currentBranch(root, signal)
     const accepted = await acceptedFindingsFact(root, args.accept_findings, signal)

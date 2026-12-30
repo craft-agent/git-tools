@@ -89,17 +89,22 @@ export function requireRewriteAllowed(check: RewriteCheck): void {
   )
 }
 
-/** The message the way git would clean it (trailing blanks, runs of blank lines), so what is checked is what lands. */
+/** The message the way git would clean it (trailing blanks, runs of blank lines); a blank one is not refused. */
+export async function cleanMessage(root: string, message: string, signal: AbortSignal | undefined): Promise<string> {
+  return git(["stripspace"], {
+    cwd: root,
+    signal,
+    stdin: message.replace(/\r\n/g, "\n"),
+  })
+}
+
+/** The cleaned message of a commit to be made, so what is checked is what lands; `invalid_argument` when nothing is left. */
 export async function normalizeMessage(
   root: string,
   message: string,
   signal: AbortSignal | undefined,
 ): Promise<string> {
-  const normalized = await git(["stripspace"], {
-    cwd: root,
-    signal,
-    stdin: message.replace(/\r\n/g, "\n"),
-  })
+  const normalized = await cleanMessage(root, message, signal)
   if (normalized.trim() === "") throw new ToolError("invalid_argument", "The message is empty.")
   return normalized
 }

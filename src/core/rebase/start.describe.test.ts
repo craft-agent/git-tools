@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test"
+import { dirname, join } from "node:path"
 import { type TempRepo, tempRepo } from "../../testing/git-repo"
 import { layer, pushToMain } from "../../testing/rebase-fixtures"
 import { callDescription } from "../describe"
+import { ToolError } from "../errors"
+import { git } from "../git"
 import { rebaseStart } from "./start"
 
 const repos: TempRepo[] = []
@@ -112,6 +115,39 @@ describe("git_rebase_start description", () => {
     expect(await describeStart(repo)).toBeUndefined()
     await repo.git(["switch", "main"])
     expect(await describeStart(repo)).toBeUndefined()
+  })
+
+  test("refuses on stale refs only where the call would not fetch first", async () => {
+    const repo = await fixture()
+    await layer(repo, "l1")
+    await layer(repo, "l2")
+    await repo.commit("fixup! l2: 1", { "fix.txt": "fix\n" })
+    await repo.git(["push", "origin", "l1"])
+    await git(["update-ref", "refs/heads/main", await rev(repo, "l1")], { cwd: repo.remote! })
+    await repo.git(["worktree", "add", join(dirname(repo.dir), "l1-worktree"), "l1"])
+    const describeRaw = async (args: Parameters<typeof rebaseStart.execute>[0]) =>
+      rebaseStart.describe!(args, { cwd: repo.dir })
+    const refusal = (args: Parameters<typeof rebaseStart.execute>[0]) =>
+      describeRaw(args).then(
+        () => undefined,
+        (error: unknown) => error,
+      )
+
+    const stale = await refusal({})
+    expect(stale).toBeInstanceOf(Error)
+    expect(stale).not.toBeInstanceOf(ToolError)
+    expect((stale as Error).cause).toMatchObject({ code: "invalid_argument" })
+    expect(await refusal({ onto: "origin/main" })).toBeInstanceOf(ToolError)
+
+    repo.write("l2-1.txt", "changed\n")
+    const dirty = await refusal({})
+    expect(dirty).toBeInstanceOf(ToolError)
+    expect(dirty).toMatchObject({ code: "dirty_tree" })
+    await repo.git(["checkout", "--", "l2-1.txt"])
+
+    const result = await rebaseStart.execute({}, { cwd: repo.dir })
+    expect(result).toMatchObject({ status: "done", folded: 1 })
+    expect(result.layers.map(({ branch }) => branch)).toEqual(["l2"])
   })
 
   test("changes its pins when a layer gets a new commit, and not otherwise", async () => {
