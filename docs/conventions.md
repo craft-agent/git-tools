@@ -916,14 +916,29 @@ bullet says:
 
 ### Skills of git-tools
 
-- **One skill per domain**: `git-repo`, `git-commit`, `git-rebase`,
-  `git-worktree` and `git-push`, named for what they cover with the product in
-  the name; the native entry points register them under the short names
-  (`repo`, `commit`, …). A consumer that turns a toolset off loses no skill it
-  can still use.
-- **A skill says how to use its tools, never a working method.** How to cut a
-  change into commits or word a message stays with the consumer's own
-  instructions.
+- **One guide to the tools per domain**: `git-repo`, `git-commit`,
+  `git-rebase`, `git-worktree` and `git-push`, named for what they cover with
+  the product in the name; Hermes shows them under the short names (`repo`,
+  `commit`, …). A consumer that turns a toolset off loses no skill it can
+  still use.
+- **A working method is a skill of its own**, beside the guide to the tools
+  and linked to the same toolset: `git-commit-craft` says how a change is cut
+  into commits and worded, `git-commit` how the tools are called. Agents need
+  the method in every repository, and a copy in each consumer's instructions
+  drifts from the tools it leans on. Apart, a consumer with a method of its
+  own can leave this one unread and keep the guide. Neither repeats the
+  other: the method names a tool where a step needs it, and its arguments,
+  results and error codes stay in the guide.
+- **A working method stays neutral:**
+  - The order of authority is the request, then the rules the repository
+    writes down or enforces, then its history, then the skill's own defaults.
+    What the skill prefers, such as a length or a message format, is marked as
+    a default, so that it never overrides a repository.
+  - It names no harness, no agent, and no tool or skill from outside the
+    package, git's own commands aside. What another tool does better is
+    described by what it does.
+  - It gives no permission. Whether to commit at all, and who is asked first,
+    is for the request and the consumer's instructions to say.
 
 ### Tests of git-tools
 
