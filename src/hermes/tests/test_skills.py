@@ -79,6 +79,15 @@ class SkillsTest(FakeCliCase):
             self.assertRegex(name, r"^[a-zA-Z0-9_-]+$")
             self.assertTrue(path.is_file())
 
+    def test_the_commit_toolset_brings_its_guide_and_its_working_method(self) -> None:
+        def names(*toolsets: str) -> list[str]:
+            ctx = StubContext()
+            skills.register_skills(ctx, ROOT / "skills", toolsets)
+            return [name for name, _, _ in ctx.skills]
+
+        self.assertEqual(names("commit"), ["commit", "commit-craft"])
+        self.assertNotIn("commit-craft", names("repo", "rebase", "worktree", "push"))
+
 
 if __name__ == "__main__":
     unittest.main()

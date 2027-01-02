@@ -134,4 +134,11 @@ describe("the package's skills", () => {
       .map(({ skill, toolset }) => `${skill.id}: ${toolset}`)
     expect(stray).toEqual([])
   })
+
+  test("the commit toolset brings its guide and its working method", async () => {
+    const shipped = new URL("../../skills/", import.meta.url)
+    const ids = async (toolsets: string[]) => (await loadSkills(shipped, new Set(toolsets))).map(({ id }) => id)
+    expect(await ids(["commit"])).toEqual(["git-commit", "git-commit-craft"])
+    expect(await ids(PROJECT.toolsets.filter((toolset) => toolset !== "commit"))).not.toContain("git-commit-craft")
+  })
 })

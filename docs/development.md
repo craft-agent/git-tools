@@ -65,9 +65,10 @@ No tool of this package declares `bounds` yet.
 - `src/cli/` — the command line the Hermes plugin calls, built to `dist/cli.js`
   and run by `git-tools-cli`.
 - `src/hermes/`, `plugin.yaml` and `__init__.py` — the Hermes plugin.
-- `skills/` — one skill per toolset, `skills/<name>/SKILL.md`, which every
-  harness that takes skills loads from the package or plugin root; the native
-  plugins load only those of the toolsets that are on.
+- `skills/` — a guide to the tools of each toolset, and the working methods
+  beside them (`git-commit-craft`), each in `skills/<name>/SKILL.md`. Every
+  harness that takes skills loads them from the package or plugin root; the
+  native plugins load only those of the toolsets that are on.
 - `docs/` — the tool conventions and the pages the README links to.
 - `.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/`, `.mcp.json`,
   `.antigravity-plugin/` and `mcp_config.json` — the plugin manifests of the
