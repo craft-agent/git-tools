@@ -30,6 +30,16 @@ One read tool for the checks before a commit, and four write tools. The
 | `git_commit_amend`  | overwrite         | replaces HEAD with the staged changes and a message, under the rule for rewriting commits                                                                                                                                                                                                             |
 | `git_commit_verify` | administrative    | runs a command at each commit of the branch in a throwaway worktree                                                                                                                                                                                                                                   |
 
+A second skill, [`git-commit-craft`](../skills/git-commit-craft/SKILL.md), adds
+no tool. It is the working method: how the repository's commit convention is
+found, how a change is cut into commits that each pass the checks, when
+earlier work is amended, fixed up or followed by a new commit, how a message
+is worded, and how a change is traced to its commit, pull request and issue.
+The request and the repository's own rules and history come before its
+defaults. It is shown as `git-tools:git-commit-craft` in Claude Code and
+`git-tools:commit-craft` in Hermes. It is linked to the `commit` toolset, and
+says what to do when the `repo` or `rebase` tools are off.
+
 ## `rebase`
 
 One read tool for the stack of the checked-out branch, and three write tools.

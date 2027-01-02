@@ -58,7 +58,9 @@ know after installing.
 ## Tools and skills
 
 Each toolset comes with a skill that tells an agent how to use its tools.
-There is one toolset per domain; `repo`, `commit` and `rebase` are on by
+`commit` has a second one, `git-commit-craft`: how to cut a change into
+commits, word them and trace where a change came from, by the repository's own
+convention. There is one toolset per domain; `repo`, `commit` and `rebase` are on by
 default, `worktree` and `push` are opt-in.
 
 | Toolset    | Covers                                                                        |
